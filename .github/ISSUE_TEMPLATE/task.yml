@@ -1,0 +1,55 @@
+name: Development task
+description: Describe an owner-directed change in player-facing terms
+title: "[Task] "
+labels: ["backlog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the Issue title above as the task title. Describe what should happen, not how to code it.
+        The product owner decides scope and priority; the development agent handles technical implementation.
+        Do not include private farm/invite links, credentials, personal data or production saves.
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What should this task achieve?
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behavior
+      description: What happens now, if applicable?
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Describe what should happen instead, including a simple example if helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: Player experience
+      description: How should this feel or help the player? Optional for maintenance tasks.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Anything that must remain unchanged or is outside this task?
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What observable outcomes would let you accept this work?
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References or screenshots
+      description: Optional examples, related Issues or sanitized images.

@@ -1,0 +1,41 @@
+# Owner-version changelog
+
+Meaningful product/maintenance milestones, not every Git commit. Exact implementation history remains in Git.
+Branch work stays under **Unreleased / pending integration** until an authorized human integrates it into `cat`.
+
+## Unreleased / pending integration
+
+### 2026-12-16 — Repository-based agentic development
+
+- **Category:** Infrastructure / documentation.
+- **Change:** Shared agent entry point and Claude import; five focused skills; Issue-to-PR/security protocols;
+  project knowledge/decision records; task/PR templates; status/classification labels and Linux Node 24 CI.
+- **Impact:** Future assigned tasks can recover context, validate changes and deliver to `cat` under human control;
+  no game rules, Harvey runtime, assets, saves or dependencies changed. Issues must be enabled by the owner
+  before the Issue-driven loop can operate. Branch protections also require owner action.
+- **Reference:** Owner's bootstrap mission (2026-12-16); `chore/agentic-bootstrap`; delivery commit/PR are in Git/GitHub.
+
+## Existing customization (already in the frozen baseline)
+
+### 2026-12-16 — Persian language and native RTL
+
+- **Category:** Localization / UI.
+- **Change:** Added Persian catalogs/content overlays and language controls; devices without a valid saved preference
+  start in Persian regardless of browser language. Saved `hh.lang` choices en/bg/fa remain valid. English stays
+  source/fallback. Native RTL is scoped to interface layouts and mixed-direction text, not a mirrored 3D world.
+  Locale helpers present Persian numbers and `fa-IR` dates; farm scheduler/timestamps stay unchanged.
+  Self-hosted Vazirmatn v33.003 variable WOFF2 includes its SIL OFL notice.
+- **Impact:** Persian-first onboarding and localized desktop/touch UI while preserving existing language preferences,
+  world coordinates, camera behavior, economy and saves. Player-written text, original branding and provider replies
+  are not translated automatically. Harvey's en/bg mod schema remains unchanged; custom names need an explicit fa
+  overlay or use English fallback.
+- **Evidence:** Verified commit
+  [`f624887440d46c65ba8c3493c0121bbc06759d69`](https://github.com/mirzawho/harvest-hollow/commit/f624887440d46c65ba8c3493c0121bbc06759d69)
+  changes 119 files, including catalogs, UI/RTL CSS, fonts/notices, formatters, server language acceptance,
+  tests, browser tools and documentation. Checked against `public/js/i18n/core.js`, `public/css/rtl.css`,
+  [localization](../localization.md), [glossary](../localization-fa-glossary.md) and [QA](../localization-fa-qa.md).
+- **Coverage limits:** QA reports key/placeholder parity, browser scenarios and screenshots, but this is not independent
+  verification of every translation/gameplay scenario. Historical full-suite 11 failures and co-op 98/99 remain
+  explicitly non-green reports; physical phones/Safari were not covered. See [KNOWN-ISSUES](KNOWN-ISSUES.md).
+- **Issue/PR:** No associated Issue/PR was found during initial GitHub inspection; Issues were disabled.
+  Both `main` and `cat` pointed at this commit at bootstrap start. `main` is therefore not untouched upstream.

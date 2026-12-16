@@ -2,24 +2,31 @@
 
 Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome.
 
+For this owner's version, read [AGENTS.md](AGENTS.md) and the [development workflow](.agents/WORKFLOW.md).
+`main` is frozen (including its existing Persian/RTL changes); all task branches originate from `cat` and PRs
+explicitly target **`cat`**. Only an authorized human integrates them. Do not push task changes directly to `cat`.
+Use `issue/<number>-<short-description>` for assigned tasks. The bootstrap alone uses `chore/agentic-bootstrap`.
+Issues must be enabled by the owner before templates/Issue assignments can be used.
+
 ## Report a bug or suggest an idea
 
-- **Bugs:** open a [bug report](https://github.com/KrasimirKralev/harvest-hollow/issues/new?template=bug_report.yml).
+- **Bugs:** open a [bug report](https://github.com/mirzawho/harvest-hollow/issues/new?template=bug_report.yml).
   Say whether it happened on the hosted game or on your own server, which browser and device, and what you did just
   before. A screenshot helps a lot.
-- **Ideas:** open an [idea](https://github.com/KrasimirKralev/harvest-hollow/issues/new?template=idea.yml). The hosted
+- **Ideas:** open an [idea](https://github.com/mirzawho/harvest-hollow/issues/new?template=idea.yml). The upstream hosted
   game also has an ideas box on its landing page.
 - **Security problems** (anything that lets one player read or change another farm): please do not open a public
-  issue. Contact the maintainer, [@KrasimirKralev](https://github.com/KrasimirKralev), privately first.
+  issue. Contact this version's owner, [@mirzawho](https://github.com/mirzawho), through an agreed private channel first.
+  For an upstream report, the original maintainer is [@KrasimirKralev](https://github.com/KrasimirKralev).
 
 ## Run it locally
 
 You need [Node.js 24](https://nodejs.org/) (`.nvmrc` pins it).
 
 ```sh
-git clone https://github.com/KrasimirKralev/harvest-hollow.git
+git clone https://github.com/mirzawho/harvest-hollow.git
 cd harvest-hollow
-npm install
+npm ci
 npm run dev      # http://localhost:3300, a separate ./data-dev save, dev routes on (time warp)
 ```
 
@@ -29,10 +36,14 @@ server other people play on. `PORT=3310 npm run dev` picks another port.
 ## Before you open a pull request
 
 ```sh
-npm test                          # unit and integration tests (node:test); all must pass
+npm test                          # full unit/integration suite; report every failure honestly
 node tools/econ-sim.mjs --checks  # run it when you touch prices, timers, rewards or content tables
 npm run test:e2e -- --port 3310   # two headless browsers end to end (needs Chrome; CHROME=<path>), for gameplay changes
 ```
+
+See [game-testing](.agents/skills/game-testing/SKILL.md) for affected-system checks and
+[known issues](docs/cat/KNOWN-ISSUES.md) for historical versus fresh baseline evidence. A previously documented
+failure does not make a run green; do not weaken tests or hide failures. Preserve blocked work in a draft PR.
 
 A few rules keep the game working for two players at once:
 
@@ -81,7 +92,8 @@ pull request; the commands above are not a claim that checks have passed.
 - `server/`: Express + `ws`, the save, the journal and backups
 - `public/`: the Three.js client and the HTML/CSS interface
 - `tools/`: the economy model and simulators, asset scripts, end-to-end tests
-- `docs/GDD.md`: the game design document, the source of truth for how every system works
+- `docs/GDD.md`: inherited game design and later amendments; verify relevant sections against source/tests
+- `docs/cat/`: owner's vision, verified project overview, meaningful history, known issues and approved decisions
 
 ## Code of Conduct
 
