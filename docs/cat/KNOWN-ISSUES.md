@@ -1,0 +1,126 @@
+# Known issues and validation baseline
+
+Source baseline: `f624887440d46c65ba8c3493c0121bbc06759d69`, inspected 2026-12-16.
+Do not silently fix unrelated defects here or treat a documented failure as passed.
+No linked GitHub Issues were available at inspection: the repository's Issues feature was disabled.
+Add actual Issue links when the owner enables and assigns follow-up work; do not invent Issue numbers.
+
+## Historical localization QA (not a fresh test result)
+
+[Persian QA](../localization-fa-qa.md) explicitly records **3,055 tests: 3,030 passed, 14 skipped, 11 failed**.
+It attributes eight failures to GNU `script` PTY assumptions, one to macOS symlink permissions, one to Linux
+`/proc/self/fd` and one to telemetry path redaction. It also reports localization/startup 60/60 and front-door
+checks 38/38, plus Persian browser checks/screenshots. Those claims are historical evidence, not a new audit of
+every translation or scenario.
+
+Its isolated co-op browser run was **98 passing checks out of 99**, not green: zero-warning failed on two
+state-version-gap resync warnings around fixture/restart transitions. No skipped gameplay checks or page/console
+errors were reported. Preserve the distinction between that warning failure and actual state corruption.
+
+## Tracked limitations
+
+| ID | Description / affected system | Environment | Status and evidence | Reproduced in bootstrap? |
+|---|---|---|---|---|
+| CAT-001 | Claude login PTY tests assume GNU `script -qfec`; macOS/BSD `script` differs | macOS Node test suite; Linux assumptions | Open portability limitation, eight historical failures; `test/agent.claude.test.js`, `server/agent/providers/claude.js` and Persian QA | Yes: six Claude-provider tests, agent E2E and first-run H4 failed in both partial local runs |
+| CAT-002 | Sandbox symlink assertion differs on macOS (historical QA describes symlink permissions) | macOS filesystem / runtime | Open environment-sensitive failure; `test/agent.tools.test.js`: expected changed paths include `mod/link`, actual list omits it. Exact cause is not established here; do not infer an exploitable escape from this alone | Failed in partial Node 26 run; passed in isolated Node 24 run. Historical problem not universally resolved |
+| CAT-003 | Snapshot/file-descriptor probe uses Linux `/proc/self/fd` | macOS (no Linux procfs) | Open test-portability problem; `test/server.qa2.test.js` SV-02 snapshot test | Yes, isolated Node 24 run: ENOENT |
+| CAT-004 | Telemetry redaction misses some macOS path forms | macOS path inputs in telemetry tests | Open application privacy limitation, not merely a platform-specific missing executable; `test/telemetry.sender.test.js`, historical Persian QA. Keep raw diagnostics private | Yes, isolated Node 24 run: assertion `no path` fails |
+| CAT-005 | Co-op gate reports version-gap resync warnings near fixture/restart transitions | Historical isolated Chrome two-client run | Open, cause not fully established; `tools/e2e-coop.mjs`, QA 98/99. Do not suppress warnings or call it green | No; browser co-op not rerun for documentation-only bootstrap |
+| CAT-006 | Extremely small code-only eager-JS transfer headroom | Historical Node gzip measurement / cold boot | Risk, not a reproduced performance regression; QA: 2054.697266 KiB total / ceiling 2056.510, 1313.570313 KiB code-only / ceiling 1313.580. Enforced by `test/integrate.eager-graph.test.js` | Linux full-suite budget tests pass; no ceiling changed |
+| CAT-007 | Browser/device coverage incomplete; concurrent forced SwiftShader stalled past runs | Historical macOS Chrome / device emulation | Coverage/environment limitation; QA used a temporary native-GPU launcher, not changed assertions. Emulation does not establish Safari or physical-phone behavior | No browser/device or human playtest rerun |
+| CAT-008 | User text, provider replies and generated mod content are not automatically Persian | All clients; Harvey mod schema en/bg | Documented localization limit, not automatically a defect; core fallback and `docs/localization.md` confirm it. Original artwork remains unchanged | Source/document inspection only |
+| CAT-009 | Issue-driven workflow cannot accept tasks while Issues are disabled; branches lack protection | GitHub repository at bootstrap inspection | Administrative blocker: `has_issues=false`, no rulesets, protection API says not protected for main/cat. Default is already cat. Owner authorization required; no settings changed | Yes, GitHub API inspection |
+| CAT-010 | Lockfile dependencies have published advisories | Existing dependency tree, 2026-12-16 npm audit | Open dependency-maintenance finding: 6 affected packages (5 high, 1 moderate), including transitive findings. `body-parser`, `ws`, `qs`, `puppeteer-core`, `chromium-bidi`, `zod`. Audit count is not six independently demonstrated exploits | Yes, `npm ci` and `npm audit --json`; no automatic fix/dependency changes |
+| CAT-011 | Additional timeouts, transient UI-state and performance assertions failed during concurrent local full-suite/model runs | macOS Node 24.24.0 / 26.13.0, partial interrupted runs | Open/untriaged environmental observation, **not** an approved baseline exemption or established new code regression. Same game source passes the full Linux suite. Exact identifiers below; needs a separately assigned focused follow-up if relevant | Yes, during partial local runs; not exhaustively isolated |
+
+All rows currently have **no linked Issue**. Administrative and audit observations can change; recheck rather than
+treating this table as live GitHub state. Vulnerability assessment/remediation needs a separately scoped task;
+do not publish private data or exploit details in a public Issue.
+
+## Fresh bootstrap execution (2026-12-16)
+
+### Completed Linux baseline
+
+[CI run 49823171583](https://github.com/mirzawho/harvest-hollow/actions/runs/49823171583) on bootstrap commit
+`29c5b38d678fffac89b557fe20c75682080e2c3c`: **success**, Ubuntu 24.04, Node **24.22.3**, npm 11.19.1.
+`npm ci`, generated-content check and **23/23** economy checks passed. The unmodified full `npm test` suite
+completed in 182.403 seconds: **3,055 tests, 3,041 passed, 14 skipped, 0 failed, 0 cancelled**.
+This establishes a Linux baseline, not a fix for macOS limitations or proof of browser/physical-device coverage.
+The skipped tests are existing skips, not bootstrap additions. No assertions or performance ceilings changed.
+
+### Local macOS attempts (incomplete, not green baselines)
+
+`npm ci` passed; the pre-existing user lockfile edit remains outside bootstrap commits.
+`node tools/gen-content.mjs --check` and `node tools/i18n-scan.mjs` passed without application edits.
+`node tools/econ-sim.mjs --checks` passed **23/23** on Node 26.13.0 in 704.1 seconds.
+
+Two full-suite attempts ran concurrently for part of the inspection and were explicitly stopped after prolonged
+execution, once the completed Linux baseline was available. Local raw output is retained privately, not attached.
+Runner summaries after interruption:
+
+| Runtime / command | Passed | Failed | Cancelled | Skipped | Reported tests | Duration |
+|---|---|---|---|---|---|---|
+| Node 26.13.0, `npm test` | 2,290 | 15 | 85 | 12 | 2,402 | 1625.656 s |
+| Node 24.24.0, equivalent package test runner (`node --test --test-concurrency=4 "test/**/*.test.js"`) | 1,270 | 12 | 211 | 12 | 1,505 | 1216.110 s |
+
+**Reported totals are partial:** queued files/subtests cancelled by termination are not completed tests and these
+counts cannot be compared directly with the full 3,055-test historical report. Do not report either attempt as
+reproducing exactly the historical 11 failures.
+
+Observed CAT-001 identifiers (both local runtimes):
+- `test/agent.claude.test.js`: `sign-in relay: the binary's own login under a pseudo-terminal; only its URL goes out,
+  only the code goes in`; `two sign-in starts at once share one login process (the check and the claim are one step)`;
+  `a run: restricted flags, our MCP bridge, settings, clean env; the bridge reaches the farm's validator`;
+  `runs that break the sandbox or lose the sign-in end honestly`; `cancel kills the agent process group`;
+  `our code never reads inside a farmer's private Claude folders; sign-out removes them`.
+- `test/agent.e2e.test.js`: `Claude Code (a fake binary) end to end in a real server: relayed sign-in, MCP bridge on
+  the real port, applied`.
+- `test/rel-harvey.firstrun.test.js`: `H4: cancelling a waiting Claude Code sign-in kills its login process;
+  a new start spawns a fresh one`.
+
+Additional actual failures, **not automatically attributed to the historical baseline**:
+- Node 26: `test/agent.runtime.test.js` — `one job per farm: a second start is 409 BUSY with the current job;
+  only the asker applies` (ready timeout); `test/agent.tools.test.js` — `sandbox: a change outside mod/ and
+  summary.json is caught; the clean env carries no server setting` (symlink list differs).
+- Node 26: `test/rel-harvey.honesty.test.js` H9 (still validating instead of ready);
+  `test/rel-harvey.r2-server.test.js` H2-03 (`INVALID`); `test/render-qa2.test.js` RD-08 (texture timing);
+  `test/rules.economy.perf.test.js` — `every common action applies in well under 1 ms on a late-game farm`
+  (harvest median 4.259 ms).
+- Node 24: `test/agent.race.test.js` — `a start refused after the claim (not signed in) frees the slot and the rate
+  count again`; `"ask for changes" twice at once runs one round; an apply that arrives meanwhile is refused`
+  (both ready timeouts); `test/protocol.test.js` — `server: the act bucket answers RATE when flooded` (message timeout).
+- Both: `test/rel-harvey.r3-ui.test.js` H3-08 (expected temporary signed-in text was already replaced).
+
+Interrupted files/children are cancellations, not independently established application failures.
+No application code was changed to investigate or hide these outcomes. Causality of extra timing failures was
+not established; a dedicated portability/stability task is preferable to expanding bootstrap into game debugging.
+
+### Isolated macOS follow-up
+
+After stopping the concurrent full-suite attempts, Node 24.24.0 ran:
+
+```sh
+node --test --test-concurrency=1 test/agent.tools.test.js test/server.qa2.test.js test/telemetry.sender.test.js test/integrate.eager-graph.test.js
+```
+
+Completed in **56.444 seconds: 39 tests, 36 passed, 2 failed, 1 skipped, 0 cancelled**.
+Exact failures:
+- `test/server.qa2.test.js`: `SV-02: the snapshot cut never fdatasyncs on the event loop; the cut file is complete
+  and its fd is closed` — Linux descriptor probe returns ENOENT on macOS.
+- `test/telemetry.sender.test.js`: `telemetry: a payload never carries a credential, an account, a farm id,
+  a pid, a name field or a path` — `no path` assertion fails; raw path contents were not published.
+
+The sandbox test and both eager-graph budget tests passed in this isolated Node 24 run.
+This does not convert the interrupted full suites into completed runs or resolve Node 26/historical symlink behavior.
+
+### Infrastructure checks and unexecuted gates
+
+Required-file and relative Markdown-link validation, all five skill names/YAML headers, the Claude single import,
+all five GitHub YAML files, task fields, cat-only unprivileged CI triggers, timeout, action SHA pins,
+`git diff --check`, staged scope and credential/private-path inspection passed.
+The simulated Issue #12 walkthrough and requested failure cases are documented in
+[WORKFLOW](../../.agents/WORKFLOW.md#bootstrap-walkthrough-and-failure-case-validation).
+
+Browser co-op/mobile/Persian screenshots, real-rule pacing and human gameplay tests are **not executed** in this
+infrastructure-only change. No claim is made that historical co-op warnings or platform-specific problems are fixed.
+The minimal CI keeps failures visible; the owner should require its check only after confirming a reliable baseline.

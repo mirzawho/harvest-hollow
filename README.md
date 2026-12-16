@@ -115,7 +115,7 @@ it on once both providers have cleared it for a hosted site.
 You need [Node.js 24](https://nodejs.org/).
 
 ```sh
-git clone https://github.com/KrasimirKralev/harvest-hollow.git
+git clone https://github.com/mirzawho/harvest-hollow.git
 cd harvest-hollow
 npm install
 npm start
@@ -234,10 +234,14 @@ agents (mostly Claude Code, with OpenAI Codex for second opinions and screenshot
 
 ## Contributing
 
-Bug reports and ideas are welcome: open an [issue](https://github.com/KrasimirKralev/harvest-hollow/issues/new/choose)
-or read [CONTRIBUTING.md](CONTRIBUTING.md). Issues labelled
-[good first issue](https://github.com/KrasimirKralev/harvest-hollow/labels/good%20first%20issue) are a good place to
-start. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+This owner's version develops on **`cat`**; `main` is a frozen reference that already includes Persian/RTL support.
+See [project overview](docs/cat/PROJECT.md), [vision](docs/cat/VISION.md) and [AGENTS.md](AGENTS.md) for the
+owner-directed Issue → task branch → tests → PR → human review workflow. Harvey is a separate in-game assistant.
+
+Bug reports and ideas are welcome: open an [issue](https://github.com/mirzawho/harvest-hollow/issues/new/choose)
+(the owner must enable Issues first) or read [CONTRIBUTING.md](CONTRIBUTING.md).
+Agents work only on explicitly assigned tasks, not arbitrarily selected backlog items.
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Credits
 
