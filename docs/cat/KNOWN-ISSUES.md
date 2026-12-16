@@ -197,6 +197,8 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
 
 ## Docker publication / Kubernetes template (2026-12-16, pending integration)
 
+[Draft PR #3](https://github.com/mirzawho/harvest-hollow/pull/3), `feat/docker-kubernetes`.
+
 - Latest `cat` inspected at `6a67955`: Telegram PR #2 was merged, but CAT-012 and CAT-013 remain documented
   and unresolved. Merge is not proof of viewport acceptance or SDK redistribution permission.
 - The new Docker workflow builds/tests but **does not log in or push** while committed
