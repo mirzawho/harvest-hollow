@@ -197,7 +197,7 @@ export const bargePanel = {
           h('small', t('weekly.barge.acornsThird', { n: v.tier })));
       return h(`section.wk-row${r.done ? '.done' : ''}`, {
         dataset: { row: String(r.i) }, 'aria-label': t('weekly.barge.rowLabel', { row: r.i + 1, n: loadedN, of: r.crates.length }) },
-        h('div.wk-row-label', h('span', t('weekly.barge.row', { n: r.i + 1 })), h('small', `${loadedN}/${r.crates.length}`)),
+        h('div.wk-row-label', h('span', t('weekly.barge.row', { n: r.i + 1 })), h('small', `${fmt(loadedN)}/${fmt(r.crates.length)}`)),
         h('div.wk-crates', ...r.crates.map((c) => crateEl(st, v, c))),
         reward);
     }

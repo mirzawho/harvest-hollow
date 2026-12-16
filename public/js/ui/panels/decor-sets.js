@@ -237,9 +237,9 @@ function mwCopy(ctx, kit, r, k, focus, single = false) {
   const view = ctx.view;
   return h(`li.pc-mw-copy${r.mw ? `.mw${r.mw}` : ''}${focus ? '.pn-focus-ring' : ''}`, { dataset: { id: r.id } },
     h('span.pc-mw-k', single ? '' : `#${k + 1}`), stars,
-    h('span.pc-mw-now', h('small', MW_NAMES[r.mw]), h('b', t('collect.sets.beauty', { b: fmt(r.beauty * 10) / 10 }))),
+    h('span.pc-mw-now', h('small', MW_NAMES[r.mw]), h('b', t('collect.sets.beauty', { b: Math.round(r.beauty * 10) / 10 }))),
     r.next ? h('span.pc-mw-next',
-      h('small', `${MW_NAMES[r.next.level]}: `, h('b', t('collect.sets.beauty', { b: fmt(r.next.beauty * 10) / 10 }))),
+      h('small', `${MW_NAMES[r.next.level]}: `, h('b', t('collect.sets.beauty', { b: Math.round(r.next.beauty * 10) / 10 }))),
         price({ coins: r.next.coins }))
       : h('span.pc-mw-next', pill(t('collect.sets.full'), 'pn-owned')),
     view && typeof view.focus === 'function'

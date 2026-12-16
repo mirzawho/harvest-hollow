@@ -20,6 +20,7 @@ import { h, icon, svgIcon, fmt, fmtDuration, kv, touchPlayer, touchText, fitLabe
 import { t as tr, tn, lang, onLang, N, name as cname, nameEntry, ctext } from '../i18n/index.js';
 import { LAYOUT_Q } from './layout.js';
 import { lazyImport } from '../net/lazy.js';
+import { isRTL, scrollEdges, inlineKeyStep, coachRoom } from './rtl.js';
 
 /** A tool button's label longer than this many letters is set a size smaller (the 1366 BG shots: "Пшеница" spilled). */
 const LONG_NAME = 6;
@@ -259,8 +260,8 @@ export function createToolbar(S) {
     const items = [...fly.querySelectorAll('button')];
     const i = items.indexOf(document.activeElement);
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFlyouts({ focus: true }); return; }
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+    const step = inlineKeyStep(e.key, fly);
+    if (step) { e.preventDefault(); items[(i + step + items.length) % items.length]?.focus(); }
   });
   const syncSoon = () => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => syncTrayState()) : null);
 
@@ -607,8 +608,9 @@ export function createToolbar(S) {
     el.classList.toggle('scrolls', max > 4);
     const l = el.querySelector('.tray-arrow.left');
     const r = el.querySelector('.tray-arrow.right');
-    if (l) l.toggleAttribute('aria-disabled', el.scrollLeft <= 4);
-    if (r) r.toggleAttribute('aria-disabled', el.scrollLeft >= max - 4);
+    const edges = scrollEdges(el, 4);
+    if (l) l.toggleAttribute('aria-disabled', !edges.l);
+    if (r) r.toggleAttribute('aria-disabled', !edges.r);
   }
   btray.addEventListener('scroll', () => cueOn(btray), { passive: true });
   function arrow(dir) {
@@ -622,8 +624,9 @@ export function createToolbar(S) {
     const r = tray.querySelector('.tray-arrow.right');
     if (!l || !r) return;
     const max = tray.scrollWidth - tray.clientWidth;
-    l.hidden = tray.scrollLeft <= 4;
-    r.hidden = tray.scrollLeft >= max - 4;
+    const edges = scrollEdges(tray, 4);
+    l.hidden = !edges.l;
+    r.hidden = !edges.r;
     tray.classList.toggle('scrolls', max > 4);
   }
   tray.addEventListener('scroll', cue, { passive: true });
@@ -643,9 +646,10 @@ export function createToolbar(S) {
     // the coach docks left of everything open over the toolbar: a build or seed tray (360 px) is wider than the toolbar
     // of 3 and sat on the card's right half at 1366 x 768 (QA r1 S-09); logical px (the HUD is zoomed by --ui-scale)
     const shown = [bar, tray, btray, fly, strip].filter((e) => e && !e.hidden && e.getClientRects().length);
-    const left = Math.min(...shown.map((e) => e.getBoundingClientRect().left));
-    wrap.style.setProperty('--tool-inset', `${Math.max(0, (left - w.left) / scale)}px`);
-    wrap.style.setProperty('--coach-w', `${Math.max(200, Math.min(380, (left - 16 - 14) / scale))}px`);
+    const room = coachRoom(w, shown.map((e) => e.getBoundingClientRect()), { rtl: isRTL(wrap), scale, width: innerWidth });
+    if (!room) return;
+    wrap.style.setProperty('--tool-inset', `${room.inset}px`);
+    wrap.style.setProperty('--coach-w', `${room.width}px`);
   }
   if (typeof MutationObserver === 'function') {
     const mo = new MutationObserver(() => requestAnimationFrame(syncTrayState));
@@ -748,7 +752,7 @@ export function createToolbar(S) {
     const i = cards.indexOf(document.activeElement);
     if (i < 0) return;
     e.preventDefault();
-    cards[(i + (e.key === 'ArrowRight' ? 1 : -1) + cards.length) % cards.length].focus();
+    cards[(i + inlineKeyStep(e.key, btray) + cards.length) % cards.length].focus();
   });
 
   // keyboard inside the tray: arrows move between seed cards
@@ -758,7 +762,7 @@ export function createToolbar(S) {
     const i = cards.indexOf(document.activeElement);
     if (i < 0) return;
     e.preventDefault();
-    cards[(i + (e.key === 'ArrowRight' ? 1 : -1) + cards.length) % cards.length].focus();
+    cards[(i + inlineKeyStep(e.key, tray) + cards.length) % cards.length].focus();
   });
 
   // ---- "Planting Carrot × 14" ------------------------------------------------------------------------------
@@ -942,6 +946,7 @@ export function createToolbar(S) {
     if (hintId && !hint.hidden) renderHint();
     carryKey = '';
     paintMore();
+    requestAnimationFrame(() => { syncTrayState(); cue(); cueOn(btray); });
   });
   store.subscribe('mastery', () => { if (seedsOpen) renderSeeds(); });
   store.subscribe('inventory', () => { if (seedsOpen) renderSeeds(); });

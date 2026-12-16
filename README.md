@@ -13,7 +13,7 @@
 Plant, harvest, raise animals, craft and grow a whole valley together, on one shared farm, in real time.</p>
 
 <p align="center"><a href="https://harvest-hollow.up.railway.app"><b>▶ Play now in your browser</b></a> ·
-<a href="https://github.com/KrasimirKralev/harvest-hollow/stargazers">⭐ Star it</a> · English &amp; Български</p>
+<a href="https://github.com/KrasimirKralev/harvest-hollow/stargazers">⭐ Star it</a> · فارسی · English · Български</p>
 
 Harness Hollow is a co-op farming game for two. Play it at **[harvest-hollow.up.railway.app](https://harvest-hollow.up.railway.app)**
 (no account; start a farm in one tap and invite your partner with a link; farms nobody visits for 7 days are deleted
@@ -165,8 +165,17 @@ any device (its key never reaches the server), a privacy page, an ideas box and 
 
 ### Languages
 
-English and Bulgarian (Български): pick one on the loading screen, the landing page or in Settings. Each device remembers
-its choice, and two farmers can play the same farm in different languages.
+Persian (فارسی), English and Bulgarian (Български): pick a language on the loading screen, the landing page,
+the farmer picker or in Settings. **New devices default to Persian regardless of browser language**;
+saved `hh.lang` choices (`en`, `bg`, `fa`) are preserved. Each device remembers its choice, and two farmers
+can play the same farm in different languages.
+
+Persian has native RTL interface layout, not a mirrored farm or camera. Numbers and display dates use `fa-IR`
+(the default Persian calendar); the farm scheduler is unchanged. Fonts and translations are self-hosted, with
+no external localization services. User-written text and original brand artwork are not translated.
+English remains the fallback for missing translations and AI-generated custom content. Harvey's mod schema is
+English/Bulgarian; custom names need an explicit Persian overlay to appear in Persian.
+See [localization](docs/localization.md) and the [Persian glossary](docs/localization-fa-glossary.md).
 
 ## How to play
 
@@ -202,6 +211,8 @@ Settings › Controls lists every key and gesture.
 npm test                          # every unit and integration test (node:test)
 npm run test:e2e -- --port 3310   # two players in two headless browsers, end to end (needs Chrome; CHROME=<path>)
 node tools/econ-sim.mjs --checks  # the economy's pacing and balance checks
+node tools/i18n-shots.mjs --lang fa --device all # Persian screenshot/layout gate (needs Chrome)
+node tools/e2e-fa.mjs            # Persian end-to-end check
 ```
 
 ## How it was built
@@ -235,7 +246,8 @@ start. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
   [`public/assets/models/CREDITS.md`](public/assets/models/CREDITS.md).
 - Music: CC0 tracks from [OpenGameArt](https://opengameart.org) by Komiku, Memoraphile, Écrivain, Indieteur and
   RandomMind — details in [`public/assets/audio/music/CREDITS.md`](public/assets/audio/music/CREDITS.md).
-- Fonts: Fredoka, Baloo 2 and Nunito (SIL Open Font License 1.1; the licence texts are in `public/assets/fonts/`).
+- Fonts: Fredoka, Baloo 2, Nunito and Vazirmatn v33.003 (self-hosted variable WOFF2 for Persian;
+  SIL Open Font License 1.1; the licence texts are in `public/assets/fonts/`).
 - Illustrated portraits, letter headers, backdrops and the logo: original art made for this game with an AI image
   model (Higgsfield), checked image by image and post-processed; released under the MIT licence with the code.
 - Sound effects: synthesised for this game by `tools/make-sfx.mjs`.

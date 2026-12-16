@@ -3,14 +3,17 @@
 // against the server's, the POST's outcomes, the star count's source (the farm server, never api.github.com), that the
 // device keeps none of it, and its silence, that nothing an idea carries is ever written as HTML, and the landing page as
 // served (its first view small, the rest after the first paint). The game's side: test/ui-ideas.test.js.
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { ROOT } from './helpers.js';
 import EN_FRONT from '../public/js/i18n/en/front.js';
 import EN_MULTI from '../public/js/i18n/en/multi.js';
-import { t as tx } from '../public/js/i18n/front.js';
+import FA_FRONT from '../public/js/i18n/fa/front.js';
+import FA_MULTI from '../public/js/i18n/fa/multi.js';
+import { t as tx, __setForTest, __loadForTest } from '../public/js/i18n/front.js';
 import '../public/js/i18n/multi.js';
 import { ago } from '../public/js/landing.js';
 import { checkIdea, sendIdea, IDEA_LIMITS, CATEGORIES } from '../public/js/front/ideas.js';
@@ -20,25 +23,72 @@ import { checkIdea as serverCheck, IDEA_LIMITS as SERVER_LIMITS, CATEGORIES as S
 const html = fs.readFileSync(path.join(ROOT, 'public/landing.html'), 'utf8');
 // the landing page's words: the 'front' area, its title and description the 'multi' area
 const FRONT_TEXT = { ...EN_MULTI, ...EN_FRONT };
+const FA_TEXT = { ...FA_MULTI, ...FA_FRONT };
 const squash = (s) => s.replace(/<[^>]+>/g, '').replace(/&rsaquo;/g, '›').replace(/\s+/g, ' ').trim();
 
-test('front: every [data-i18n] key of landing.html is in the catalog, with the same English as its fallback text', () => {
+// Existing English wording/count checks explicitly choose English; the markup's first paint is Persian.
+beforeEach(() => __setForTest('en'));
+
+test('front: every [data-i18n] key of landing.html has English and Persian text, with Persian fallback text', () => {
   const keys = [...html.matchAll(/<(\w+)\b[^>]*\bdata-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)];
   assert.ok(keys.length >= 18, `${keys.length} [data-i18n] elements`);
   for (const [, , key, inner] of keys) {
     assert.ok(Object.hasOwn(FRONT_TEXT, key), `missing catalog key ${key}`);
-    assert.equal(squash(inner), tx(key), `landing.html fallback for ${key}`);
+    assert.ok(Object.hasOwn(FA_TEXT, key), `missing Persian catalog key ${key}`);
+    assert.equal(squash(inner), FA_TEXT[key], `landing.html fallback for ${key}`);
   }
   for (const [tag] of html.matchAll(/<[^>]*\bdata-i18n-attr="[^"]+"[^>]*>/g)) {
     const spec = /data-i18n-attr="([^"]+)"/.exec(tag)[1];
     for (const pair of spec.split(';')) {
       const [attr, key] = pair.split(':').map((s) => s.trim());
       assert.ok(Object.hasOwn(FRONT_TEXT, key), `missing catalog key ${key}`);
+      assert.ok(Object.hasOwn(FA_TEXT, key), `missing Persian catalog key ${key}`);
       const v = new RegExp(`\\b${attr}="([^"]*)"`).exec(tag);
       assert.ok(v, `${attr} fallback on ${tag.slice(0, 60)}`);
-      assert.equal(v[1], tx(key), `${attr} fallback for ${key}`);
+      assert.equal(v[1], FA_TEXT[key], `${attr} fallback for ${key}`);
     }
   }
+});
+
+test('front: the first paint defaults to Persian regardless of navigator, but keeps saved English/Bulgarian', () => {
+  assert.match(html, /<html lang="fa" dir="rtl">/);
+  assert.equal(/<title>([^<]+)<\/title>/.exec(html)?.[1], FA_MULTI['multi.ld.title']);
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1];
+  assert.ok(script, 'the first-paint language script exists');
+  for (const [stored, browser, expected] of [
+    [null, 'en-US', 'fa'], [null, 'bg-BG', 'fa'], ['xx', 'en-US', 'fa'],
+    ['fa', 'en-US', 'fa'], ['en', 'fa-IR', 'en'], ['bg', 'fa-IR', 'bg'],
+  ]) {
+    const classes = new Set();
+    const root = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) } };
+    let manifest;
+    runInNewContext(script, { document: { documentElement: root,
+      querySelector: (selector) => { assert.equal(selector, 'link[rel="manifest"]'); return { setAttribute: (key, value) => { assert.equal(key, 'href'); manifest = value; } }; } },
+      localStorage: { getItem: () => stored },
+      navigator: { languages: [browser], language: browser }, setTimeout() {} });
+    assert.equal(root.lang, expected, `${stored}/${browser}`);
+    assert.equal(root.dir, expected === 'fa' ? 'rtl' : 'ltr');
+    assert.equal(manifest, expected === 'en' ? '/manifest.webmanifest' : `/manifest.${expected}.webmanifest`);
+    assert.equal(classes.has('i18n-wait'), expected !== 'fa', 'only a saved non-Persian page waits for relabelling');
+  }
+  const root = { classList: { add() {}, remove() {} } };
+  runInNewContext(script, { document: { documentElement: root, querySelector: () => null },
+    localStorage: { getItem() { throw new Error('blocked'); } }, setTimeout() {} });
+  assert.equal(root.lang, 'fa', 'blocked storage still starts in Persian');
+});
+
+test('front: Persian params, counts and relative times render through the live catalog', async () => {
+  await __loadForTest('fa');
+  try {
+    assert.equal(tx('front.star.count', { n: 1 }), '۱ ستاره');
+    assert.equal(tx('front.star.count', { n: 1234 }), '۱٬۲۳۴ ستاره');
+    assert.equal(tx('front.box.count', { n: 2, total: 5 }), 'تصویر ۲ از ۵');
+    assert.equal(tx('front.farms.forgetLabel', { name: 'باغ بید' }), 'فراموش کردن باغ بید در این دستگاه');
+    const now = 1_800_000_000_000;
+    assert.equal(ago(now - 20_000, now), 'همین حالا');
+    assert.equal(ago(now - 60_000, now), '۱ دقیقه پیش');
+    assert.equal(ago(now - 2 * 86_400_000, now), '۲ روز پیش');
+  } finally { __setForTest('en'); }
 });
 
 test('front: tx fills params and picks plurals; an unknown key shows itself', () => {
@@ -144,9 +194,11 @@ test('front: the landing page as served: no game data, a small first view, the r
   assert.ok(!landing.includes('id="hh-packs"'), 'no pack index on the landing page');
   assert.ok(game.includes('id="hh-packs"'), 'the game page keeps its pack index');
   assert.match(landing, /<meta name="hh-build" content="[0-9a-f]{16}">/);
-  // the first view: one versioned stylesheet of its own, one font, the logo by srcset, the orb's still
+  // the first view: its own stylesheet followed by the RTL layer, one font preload, the logo and orb's still
   assert.match(landing, /href="\/css\/landing\.css\?v=[0-9a-f]+"/);
-  assert.equal((landing.match(/<link[^>]+rel="stylesheet"/g) || []).length, 1, 'css/landing.css only: the game styles come with the sheets');
+  const styles = [...landing.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
+  assert.deepEqual(styles, ['/css/landing.css', '/css/rtl.css'], 'only landing and RTL styles: game styles still come with the sheets');
+  assert.match(landing, /href="\/css\/rtl\.css\?v=[0-9a-f]+"/, 'the RTL layer is versioned too');
   assert.equal((landing.match(/<link[^>]+rel="preload"[^>]+as="font"/g) || []).length, 1, 'one font');
   // the carved wordmark of the game's farmer picker (release 1.0 O7: one logo from the landing page into the game)
   assert.match(landing, /<img src="\/assets\/art\/logo-wide\.webp\?v=[0-9a-f]+" srcset="[^"]*logo-wide_880\.webp 880w, \/assets\/art\/logo-wide\.webp 1400w"/);
@@ -187,7 +239,10 @@ test('front O7: one big Play, the invite line under it, Star us and GitHub in th
   const order = [...more.matchAll(/id="(ld-[a-z-]+)"/g)].map((m) => m[1]).filter((id) => id !== 'ld-star-n');
   assert.deepEqual(order.slice(0, 3), ['ld-back-open', 'ld-star-btn', 'ld-repo'], 'Star us and GitHub beside "Already have a farm?"');
   assert.match(more, /id="ld-star-btn"[^>]*class|class="ld-link ld-link--star" id="ld-star-btn"/);
-  assert.match(more, /class="ld-link ld-link--gh" id="ld-repo"[^>]*aria-label="Open GitHub" data-i18n-attr="aria-label:front\.act\.github"/);
+  const github = /<a class="ld-link ld-link--gh" id="ld-repo"[^>]*>/.exec(more)?.[0] ?? '';
+  assert.match(github, /data-i18n-attr="aria-label:front\.act\.github"/);
+  assert.equal(/aria-label="([^"]*)"/.exec(github)?.[1], FA_FRONT['front.act.github']);
+  assert.equal(EN_FRONT['front.act.github'], 'Open GitHub', 'the English spoken label stays available');
   assert.match(more, /id="ld-star-n"/, 'the live count stays with the star');
   const { default: en } = await import('../public/js/i18n/en/front.js');
   const { default: bg } = await import('../public/js/i18n/bg/front.js');
@@ -196,6 +251,7 @@ test('front O7: one big Play, the invite line under it, Star us and GitHub in th
     'front.more.back', 'front.more.ideas', 'front.more.shots', 'front.more.privacy', 'front.more.host']) {
     assert.ok(typeof bg[k] === 'string', k);
     assert.ok(!/[A-Za-z0-9]/.test(bg[k]), `copy#19: the Bulgarian display line ${k} mixes faces: ${bg[k]}`);
+    assert.match(FA_FRONT[k], /[\u0600-\u06ff]/, `Persian display line ${k}`);
   }
   assert.equal(bg['front.more.github'], 'GitHub', 'a Latin-only pill: one face too');
   for (const [k, v] of Object.entries(bg)) {

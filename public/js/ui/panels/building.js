@@ -180,7 +180,7 @@ export const buildingPanel = {
         const c = v.collector;
         slots.append(h('div.pn-collector', bar(c.points / c.every, `${fmt(c.points)} / ${fmt(c.every)}`, 'pn-go'),
           h('div.pn-collector-batches', ...Array.from({ length: c.max }, (_, i) => h(`span.pn-batch${i < c.batches ? '.full' : ''}`,
-            icon(c.item, { size: 40 }), h('small', `×${c.out}`))))));
+            icon(c.item, { size: 40 }), h('small', `×${fmt(c.out)}`))))));
         listRole(slots);                 // a collector's meter is not a list of slots (QA r1 P-19 sibling)
         return;
       }
@@ -260,7 +260,7 @@ export const buildingPanel = {
       if (!it) return null;
       const cur = () => ctx.store.state.farm.objects[id]?.queue?.find((x) => x.k === q.k) ?? q;
       const cost = () => finishQuote(ctx.store, id, cur(), ctx.now())?.acorns ?? 0;
-      const btn = kit.button({ label: `${cost()}`, glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry pn-finish',
+      const btn = kit.button({ label: fmt(cost()), glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry pn-finish',
         title: t('farm.bld.finishTip', { name, n: cost(), rule: finishRule() }),
         type: () => it.type, args: () => it.args, data: { finish: String(q.k) },
         hint: () => ({ acorns: Math.max(0, cost() - ctx.store.state.farm.wallet.acorns) }) });
@@ -275,7 +275,7 @@ export const buildingPanel = {
       const st = ctx.store.state;
       const el = h(`div.pn-slot.${q.status}${q.duet ? '.duet' : ''}`, { role: 'listitem', dataset: { slot: String(q.i) },
         title: q.by ? t('farm.bld.slotBy', { name, who: st.players[q.by]?.name ?? q.by }) : name },
-      icon(q.item, { size: 48 }), q.out > 1 ? h('span.pn-slot-out', `×${q.out}`) : null,
+      icon(q.item, { size: 48 }), q.out > 1 ? h('span.pn-slot-out', `×${fmt(q.out)}`) : null,
       q.by && st.players[q.by] ? h('span.pn-slot-by', playerMark(q.by, st.players[q.by], { title: t('farm.bld.queuedBy', { who: st.players[q.by].name }) })) : null);
       if (q.status === 'done') {
         el.append(h('span.pn-slot-state', t('market.kit.ready')), h('span.pn-sparkle', { 'aria-hidden': 'true' }));
@@ -288,7 +288,7 @@ export const buildingPanel = {
         }
         if (levelOf(st) >= BOOSTS.hurry.unlock) {
           const cost = () => hurryQuote(ctx.store.state, id, ctx.now())?.acorns ?? hurryAcorns(q.e - ctx.now());
-          const hurry = kit.button({ label: `${cost()}`, glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry',
+          const hurry = kit.button({ label: fmt(cost()), glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry',
             title: t('farm.bld.hurryTip'), ...lazy(() => I.hurry(id)), data: { hurry: id },
             hint: () => ({ acorns: Math.max(0, cost() - ctx.store.state.farm.wallet.acorns) }) });
           el.append(hurry);
@@ -391,7 +391,7 @@ export const buildingPanel = {
       const m = r.mastery;
       const masteryTitle = m.next ? t('farm.bld.madeNext', { n: m.count, s: m.stars + 1, next: m.next }) : t('farm.bld.madeTop', { n: m.count });
       return h(`div.pn-recipe${r.duet ? '.duet' : ''}`, { role: 'listitem', dataset: { recipe: r.id } },
-        h('div.pn-recipe-art', icon(r.id, { size: 52 }), r.out > 1 ? h('span.pn-recipe-out', `×${r.out}`) : null),
+        h('div.pn-recipe-art', icon(r.id, { size: 52 }), r.out > 1 ? h('span.pn-recipe-out', `×${fmt(r.out)}`) : null),
         h('div.pn-recipe-main',
           h('h3.pn-recipe-name', r.name),
           // QA r3 P3-02: "New recipe" takes the place of a never-made recipe's empty stars; on the 64-72 px art it wrapped
@@ -540,8 +540,9 @@ export const buildingPanel = {
     ctx.every(1000, () => update());
     ctx.every(10_000, () => {
       for (const x of hurryLabels) {
-        x.el.textContent = String(x.finish ? finishQuote(ctx.store, id, ctx.store.state.farm.objects[id]?.queue?.find((y) => y.k === x.q.k) ?? x.q, ctx.now())?.acorns ?? ''
-          : hurryAcorns(x.end - ctx.now()));
+        const n = x.finish ? finishQuote(ctx.store, id, ctx.store.state.farm.objects[id]?.queue?.find((y) => y.k === x.q.k) ?? x.q, ctx.now())?.acorns ?? ''
+          : hurryAcorns(x.end - ctx.now());
+        x.el.textContent = n === '' ? '' : fmt(n);
       }
     });
     return {

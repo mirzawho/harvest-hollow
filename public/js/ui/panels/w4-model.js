@@ -8,7 +8,7 @@ import * as C from '../../../../shared/content/index.js';
 import * as DE from '../../../../shared/rules/actions/decor.js';
 import { defOf } from '../../../../shared/content/index.js';
 import { UPGRADE_TABLE, UPGRADE_TARGETS, upgradeTargetOf, tierOf, levelOf, prettyId } from './w4-rules.js';
-import { t, t as tr, has, lang, ctext, nameEntry, fmtNum, fmtDec, name as cname } from '../../i18n/index.js';
+import { t, t as tr, has, lang, ctext, nameEntry, fmtNum, fmtDec, fmtPct, name as cname } from '../../i18n/index.js';
 
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const int = (v, d = 0) => (Number.isSafeInteger(v) ? v : d);
@@ -20,6 +20,7 @@ const own = (o, k) => (isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined);
 const MIN = 60_000;
 const pct = (bp) => {
   const v = bp / 100;
+  if (lang() === 'fa') return fmtPct(v, 1);
   return `${Number.isInteger(v) ? fmtNum(v) : fmtDec(v, 1)}${lang() === 'bg' ? '\u00a0' : ' '}%`;   // bg: the % never starts a line
 };
 

@@ -15,7 +15,7 @@ import { banner, lockedBody, toTop, tParts } from './fair.js';
 import { probe, passes } from './core.js';
 import { duelOf, duelOpen, duelKinds, kindOpen, duelScoreText, levelOf, actFor, canAct, ARGS, duelLiveBuild, crownsOf } from './league-rules.js';
 import { hubNav, hubSig, crownArt, rewardChips } from './league-kit.js';
-import { t, lang, ctext, onLang } from '../../i18n/index.js';
+import { t, lang, locale, ctext, onLang } from '../../i18n/index.js';
 
 const DAY = 86_400_000;
 
@@ -180,7 +180,7 @@ export const duelPanel = {
 /** "Sun 12 Oct, 20:00" in the farm's zone. */
 function whenText(ms, state) {
   try {
-    return new Intl.DateTimeFormat(lang() === 'bg' ? 'bg-BG' : 'en-GB', { timeZone: state?.meta?.tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short',
+    return new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : locale(), { timeZone: state?.meta?.tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
   } catch { return ''; }
 }

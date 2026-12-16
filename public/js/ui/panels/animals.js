@@ -117,7 +117,7 @@ export const animalsPanel = {
         const hearts = a.def.feed === null ? null : h('span.pn-ani-pet', { title: a.petBy.length ? t('farm.ani.pettedBy', { who: list(a.petBy.map((p) => st.players[p]?.name ?? p)) }) : t('farm.ani.notPetted') },
           ...(a.petBy.length ? a.petBy.map((p) => h('span.pn-heart', { style: { '--who': st.players[p]?.color ?? '#E8556E' } }, '♥')) : [h('span.pn-heart.off', '♡')]));
         const q = (a.status === 'baby' || a.status === 'producing') && levelOf(st) >= BOOSTS.hurry.unlock ? hurryQuote(st, a.id, ctx.now()) : null;
-        const hurry = q ? kit.button({ label: `${q.acorns}`, glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry', title: a.baby ? t('farm.ani.hurryBaby') : t('farm.ani.hurryReady'),
+        const hurry = q ? kit.button({ label: fmt(q.acorns), glyph: 'acorn', cls: 'pn-xs btn--sun pn-hurry', title: a.baby ? t('farm.ani.hurryBaby') : t('farm.ani.hurryReady'),
           ...lazy(() => I.hurry(a.id)), data: { hurry: a.id },
           hint: () => ({ acorns: Math.max(0, (hurryQuote(ctx.store.state, a.id, ctx.now())?.acorns ?? 0) - ctx.store.state.farm.wallet.acorns) }) }) : null;
         const act = a.status === 'baby'

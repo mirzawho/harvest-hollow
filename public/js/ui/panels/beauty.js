@@ -231,7 +231,7 @@ export function mountBeautyMeter(ui, store) {
     last = key;
     num.textContent = fmt(v.score);
     flower.replaceChildren(beautyFlower(v.stars, 44));
-    stars.textContent = `★ ${v.stars}/${v.maxStars}`;
+    stars.textContent = `★ ${fmt(v.stars)}/${fmt(v.maxStars)}`;
     fill.style.setProperty('--p', String(v.pct));
     btn.setAttribute('aria-label', v.next ? t('collect.beauty.meterAriaNext', { score: v.score, stars: v.stars, max: v.maxStars, left: v.toNext })
       : t('collect.beauty.meterAria', { score: v.score, stars: v.stars, max: v.maxStars }));

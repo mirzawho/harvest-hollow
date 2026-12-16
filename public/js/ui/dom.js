@@ -20,6 +20,7 @@ import { portraitSpec, peekPortrait } from '../render/portrait.js';
 import { farm } from '../net/farm.js';
 import { fmtNum, fmtShort as i18nShort, fmtDuration as i18nDuration, lang, touchOf } from '../i18n/index.js';
 import { KEY_HINT } from '../game/touch.js';
+import { scrollEdges } from './rtl.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -54,6 +55,14 @@ export function h(tag, props, ...children) {
       else el.setAttribute(k, v === true ? '' : String(v));
     }
   }
+  // Free-form user text (names, chat, notes) follows its first strong character.
+  // Keep technical addresses isolated LTR; an explicit caller direction always wins.
+  if (props?.dir == null) {
+    const tagName = m?.[1]?.toLowerCase();
+    const type = String(props?.type || 'text').toLowerCase();
+    if (tagName === 'textarea' || (tagName === 'input' && ['text', 'search'].includes(type))) el.setAttribute('dir', 'auto');
+    else if (tagName === 'input' && ['url', 'email'].includes(type)) el.setAttribute('dir', 'ltr');
+  }
   append(el, children);
   return el;
 }
@@ -87,8 +96,9 @@ if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
 
 /** .more-l / .more-r on a sideways strip with items past that edge: its css draws the cue (QA r4 S4-07). */
 export function tabCue(s) {
-  s.classList.toggle('more-l', s.scrollLeft > 2);
-  s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 2);
+  const { l, r } = scrollEdges(s);
+  s.classList.toggle('more-l', l);
+  s.classList.toggle('more-r', r);
 }
 
 export function icon(id, { size = 32, alt = '', cls = '' } = {}) {
@@ -238,6 +248,8 @@ export function svgIcon(name, size = 28) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   svg.classList.add('glyph');
+  // Only semantic navigation glyphs opt in; camera rotation and world arrows never do.
+  if (name === 'undo') svg.classList.add('rtl-directional');
   svg.innerHTML = GLYPHS[name] || GLYPHS.star;     // static, trusted markup from this file only
   return svg;
 }
@@ -262,7 +274,11 @@ export function ensureStylesheet(href) {
       const link = Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: assetUrl(href) });
       const sri = assetIntegrity(href);
       if (sri) Object.assign(link, { integrity: sri, crossOrigin: 'anonymous' });
-      doc.head.append(link);
+      // Lazy panel/front-door sheets must not outrank the last, scoped RTL overrides.
+      const rtlHref = assetPath(assetUrl('/css/rtl.css')).split('?')[0];
+      const rtl = [...doc.querySelectorAll('link')].find((l) => assetPath(String(l.getAttribute('href') || '')).split('?')[0] === rtlHref);
+      if (rtl && typeof doc.head.insertBefore === 'function') doc.head.insertBefore(link, rtl);
+      else doc.head.append(link);
     }
   } catch { /* no DOM: nothing to link */ }
 }
@@ -302,6 +318,7 @@ export function playerVars(color) {
 export function playerMark(pid, player, { size = 18, title = null } = {}) {
   const el = document.createElement('span');
   el.className = 'pmark';
+  el.setAttribute('dir', 'auto');
   el.dataset.slot = /^p[0-9]+$/.test(String(pid)) ? String(pid) : 'p1';
   el.setAttribute('aria-hidden', 'true');
   const v = playerVars(player && player.color);

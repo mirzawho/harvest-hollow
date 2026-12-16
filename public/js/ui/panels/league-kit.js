@@ -3,6 +3,7 @@
 // first, DOM after. Styles: public/css/panels-league.css (`lg-` prefix), in the panels' wood-and-parchment language.
 import { h, icon, svgIcon, fmt, fmtShort } from './kit.js';
 import { tabCue } from '../dom.js';
+import { revealInRow } from '../rtl.js';
 import { s as sv } from './art.js';
 import { DAILY_GIFT, BOOSTS, eHours, itemOf, defOf } from '../../../../shared/content/index.js';
 import { systemLive } from '../../../../shared/rules/coop.js';
@@ -112,8 +113,7 @@ export function hubNav(ctx, active) {
   const nav = h('nav.lg-hub', { 'aria-label': t('league.hub.label'), on: { scroll: () => tabCue(nav) } }, ...tabs);
   globalThis.requestAnimationFrame?.(() => {
     const b = nav.querySelector('[aria-current="page"]');
-    if (b && b.offsetLeft + b.offsetWidth > nav.scrollLeft + nav.clientWidth - 34) nav.scrollLeft = b.offsetLeft + b.offsetWidth - nav.clientWidth + 34;
-    else if (b && b.offsetLeft < nav.scrollLeft + 34) nav.scrollLeft = Math.max(0, b.offsetLeft - 34);
+    revealInRow(nav, b);
     tabCue(nav);
   });
   return nav;

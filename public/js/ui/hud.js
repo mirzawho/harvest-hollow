@@ -27,6 +27,7 @@ import { breedOf, breedName } from './panels/w4-rules.js';
 import { petFace } from './panels/pet-art.js';
 import { t, t as tt, tn, onLang, name as cname, N, Q, ctext, fmtDuration, fmtPct } from '../i18n/index.js';
 import { lazyImport, importFailed } from '../net/lazy.js';
+import { isRTL, hudRowsOverlap } from './rtl.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -195,8 +196,8 @@ export function createHud(S) {
     const level = levelFromXp(xp);
     const from = xpForLevel(level);
     const to = xpForLevel(level + 1);
-    $('hud-level').textContent = String(level);
-    $('hud-level-text').textContent = String(level);
+    $('hud-level').textContent = fmt(level);
+    $('hud-level-text').textContent = fmt(level);
     const span = Math.max(1, to - from);
     const k = Math.max(0, Math.min(1, (xp - from) / span));
     const fill = $('hud-xp-fill');
@@ -398,7 +399,7 @@ export function createHud(S) {
     const tr = document.querySelector('.hud-tr');
     if (!list || !tr || !list.offsetParent) return;
     const row = list.parentElement;
-    const over = () => list.getBoundingClientRect().right > tr.getBoundingClientRect().left - 16;
+    const over = () => hudRowsOverlap(list.getBoundingClientRect(), tr.getBoundingClientRect(), isRTL(row));
     list.classList.remove('snug');
     row.classList.remove('stack');
     if (over()) list.classList.add('snug');
@@ -408,6 +409,7 @@ export function createHud(S) {
   // Settings), the pills' own width (a longer coin count) and the chips' (a rename, the partner's title)
   window.addEventListener('resize', fitSoon, { passive: true });
   S.settings.on(fitSoon);
+  onLang(fitSoon);
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(fitSoon);
     ro.observe($('hud-players'));

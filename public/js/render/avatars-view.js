@@ -456,6 +456,7 @@ export function createAvatarsView(layers, overlay, toScreen) {
       const dot = document.createElement('span');
       dot.style.cssText = 'display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(60,30,10,.35)';
       const label = document.createElement('span');
+      label.dir = 'auto';                         // a partner's name can use another writing system
       // QA r4 L4-09: a name of wide glyphs ends in an ellipsis (a plate was wider than the screen)
       label.style.cssText = 'min-width:0;max-width:10em;overflow:hidden;text-overflow:ellipsis';
       plate.append(dot, label);

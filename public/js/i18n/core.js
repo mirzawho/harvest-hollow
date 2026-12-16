@@ -1,58 +1,30 @@
-// i18n engine (lane A, docs/agent-notes/i18n-core.md): the active language, the catalogs, t()/tn()/tNodes() and the
-// locale formatters. One leaf dependency (net/lazy.js), no DOM at import (node tests import it), no catalogs of its own: the game's entry
-// (i18n/index.js) registers every area, the landing page registers only its own (i18n/multi.js, i18n/front.js; the way
-// back's i18n/keep.js on demand), so the front door never downloads the game's text.
-//
-//   lang() -> 'en' | 'bg'                     the language in effect (English until a catalog has loaded)
-//   setLang(l) -> Promise                     load l's catalogs (lazy: Bulgarian is fetched only when chosen), switch,
-//                                             remember it on this device, set <html lang>, re-label [data-i18n] nodes and
-//                                             tell every onLang listener (they re-render)
-//   onLang(fn(lang)) -> off                   a language switch happened (after the new catalog is in)
-//   ready() -> Promise                        the first language's catalogs are in (main.js awaits it before the UI)
-//   loaded() -> Promise                       the same for every area registered since (a lazily imported module's)
-//   register(area, en, bgLoader)              an area's English catalog and the loader of its Bulgarian one
-//   registerData(name, bgLoader) / data(name) lazy non-catalog data per language (the content names table)
-//
-//   t(key, params?) -> string                 a whole sentence with named params: 'Sold {n} for {coins} coins'
-//   tn(key, n, params?) -> string             the same with a count: the catalog value { one, other } is picked by
-//                                             Intl.PluralRules(lang) and {n} is the formatted count
-//   tNodes(key, params?) -> DocumentFragment  the same sentence with DOM nodes for Node-valued params (a player's name in
-//                                             its own <span class="actor">), text for the rest
-//   has(key) -> boolean
-//   live(map) / liveRows(rows)                objects / [k, label] rows whose labels are catalog keys read at access time
-//                                             (exported constants that must follow the language)
-//
-// Placeholders: {name} or {name:form}; {name:omit} renders nothing (a translation that drops a param on purpose: the
-// parity test then knows it was not forgotten). A number param is formatted for the locale (47 219, 1,5); a content-name ref
-// (i18n/names.js N(id) / Q(id, n)) renders in the asked form ({crop:def}, {crop:count}); a string takes :cap / :lc.
-// {x:a} / {x:A} put the English article before any param ("an Apple Tree", "An 8% chance"); Bulgarian ignores them.
-// A catalog value may be an object: { one, other } (plural, by params.n) or { m, f, n, pl, other } (gender, by
-// params.$g, else by the gender of the first content-name ref in params), or { touch, other } (a line that names a key:
-// its words for a finger, by params.$touch; see touchOf). The forms nest: { touch: { one, other }, other: { … } }.
-//
-// Formatters: fmtNum(n) (integers, like ui/dom.js fmt), fmtDec(n, digits), fmtShort(n), fmtDuration(ms, opts),
-// fmtDate(ts, style | Intl options, tz?), fmtPct(n), list(items, 'and' | 'or'), ordinal(n, g).
+// Catalog registration, language switches, interpolation and display formatters; see docs/localization.md.
+// No catalogs or DOM work at import: each page registers its own areas and awaits ready()/loaded().
 
 import { lazyImport } from '../net/lazy.js';
 
-export const LANGS = Object.freeze(['en', 'bg']);
+export const LANGUAGES = Object.freeze({
+  en: Object.freeze({ name: 'English', locale: 'en-US', dateLocale: 'en-GB', dir: 'ltr' }),
+  bg: Object.freeze({ name: 'Български', locale: 'bg-BG', dateLocale: 'bg-BG', dir: 'ltr' }),
+  fa: Object.freeze({ name: 'فارسی', locale: 'fa-IR', dateLocale: 'fa-IR', dir: 'rtl' }),
+});
+export const LANGS = Object.freeze(Object.keys(LANGUAGES));
 /** Each language in its own words: the picker's labels, never translated. */
-export const LANG_NAMES = Object.freeze({ en: 'English', bg: 'Български' });
-/** Number and date locales per language (English keeps exactly the formats the game always had). */
-const NUM_LOCALE = { en: 'en-US', bg: 'bg-BG' };
-const DATE_LOCALE = { en: 'en-GB', bg: 'bg-BG' };
+export const LANG_NAMES = Object.freeze(Object.fromEntries(LANGS.map((l) => [l, LANGUAGES[l].name])));
+export const DEFAULT_LANG = 'fa';
+export const direction = (l = cur) => LANGUAGES[l]?.dir ?? 'ltr';
+export const locale = (l = cur) => LANGUAGES[l]?.locale ?? 'en-US';
 export const STORAGE_KEY = 'hh.lang';
 
 const isBrowser = typeof document !== 'undefined' && typeof window !== 'undefined';
 
 /**
- * The language a device starts in: the one it chose before, else the browser's own (`bg*` -> Bulgarian), else English.
- * Pure (tests): `stored` is the remembered value, `navLangs` navigator.languages.
+ * A saved choice always wins. New devices start in Persian, regardless of browser language.
+ * Pure (tests): `stored` is the remembered value.
  */
-export function detectLang(stored, navLangs = []) {
+export function detectLang(stored) {
   if (LANGS.includes(stored)) return stored;
-  const first = (Array.isArray(navLangs) ? navLangs : [navLangs]).find((l) => typeof l === 'string' && l);
-  return first && /^bg\b/i.test(first) ? 'bg' : 'en';
+  return DEFAULT_LANG;
 }
 
 function readStored() {
@@ -61,22 +33,17 @@ function readStored() {
 function writeStored(l) {
   try { globalThis.localStorage?.setItem(STORAGE_KEY, l); } catch { /* private window: this page only */ }
 }
-function navLangs() {
-  const n = globalThis.navigator;
-  if (!n) return [];
-  return Array.isArray(n.languages) && n.languages.length ? n.languages : [n.language];
-}
 
 // node tests always run in English (Node has a navigator, and a developer's machine may say bg_BG)
-let want = isBrowser ? detectLang(readStored(), navLangs()) : 'en';
+let want = isBrowser ? detectLang(readStored()) : 'en';
 let cur = 'en';
 
-/** area -> { en, bg: null | object, load: () => Promise<module>, loading: Promise | null } */
+/** area -> { en, value: { [lang]: object }, load: { [lang]: loader }, loading: { [lang]: Promise } } */
 const areas = new Map();
 /** name -> { load, value: { [lang]: any }, loading } */
 const datas = new Map();
 const EN = Object.create(null);
-let BG = Object.create(null);
+const translated = Object.create(null);
 const listeners = new Set();
 const missing = new Set();
 
@@ -85,36 +52,35 @@ export const lang = () => cur;
 /** The language a switch is on its way to (equals lang() once its catalogs are in). */
 export const wantedLang = () => want;
 
-function loadArea(a) {
-  if (a.bg || !a.load) return Promise.resolve();
-  if (!a.loading) {
-    a.loading = lazyImport(`bg/${a.name}`, a.load).then((m) => {
-      a.bg = (m && (m.default ?? m.catalog)) || {};
-      Object.assign(BG, a.bg);
-    }).catch((err) => {
-      a.loading = null;
-      console.warn(`i18n: the Bulgarian catalog '${a.name}' did not load`, err);
-    });
+/** Shared memoisation/retry path for catalog modules and non-catalog data. */
+function loadData(d, l, catalog = false) {
+  if (d.value[l] !== undefined || !d.load[l]) return Promise.resolve();
+  if (!d.loading[l]) {
+    d.loading[l] = lazyImport(`${l}/${d.name}`, d.load[l]).then((m) => {
+      d.value[l] = (m && (m.default ?? (catalog ? m.catalog : m))) || (catalog ? {} : null);
+      if (catalog) Object.assign(translated[l] ??= Object.create(null), d.value[l]);
+    })
+      .catch((err) => { d.loading[l] = null; console.warn(`i18n: '${l}/${d.name}' did not load`, err); });
   }
-  return a.loading;
-}
-function loadData(d) {
-  if (d.value.bg !== undefined || !d.load) return Promise.resolve();
-  if (!d.loading) {
-    d.loading = lazyImport(`bg/${d.name}`, d.load).then((m) => { d.value.bg = (m && (m.default ?? m)) || null; })
-      .catch((err) => { d.loading = null; console.warn(`i18n: '${d.name}' did not load`, err); });
-  }
-  return d.loading;
+  return d.loading[l];
 }
 function loadAll(l) {
   if (l === 'en') return Promise.resolve();
-  return Promise.all([...[...areas.values()].map(loadArea), ...[...datas.values()].map(loadData)]);
+  return Promise.all([...[...areas.values()].map((a) => loadData(a, l, true)), ...[...datas.values()].map((d) => loadData(d, l))]);
 }
 
 let firstLoad = null;
-/** The first language's catalogs are in (always resolves; a failed Bulgarian load falls back to English). */
+/** The first language's catalogs are in (always resolves; failed translations fall back to English). */
 export function ready() {
-  if (!firstLoad) firstLoad = loadAll(want).then(() => { if (want === 'bg') switchTo('bg', { quiet: true }); });
+  if (!firstLoad) {
+    const initial = want;
+    firstLoad = loadAll(initial).then(() => {
+      if (want === initial) {
+        const available = initial === 'en' || [...areas.values()].some((a) => a.value[initial]);
+        switchTo(available ? initial : cur, { quiet: true });
+      }
+    });
+  }
   return firstLoad;
 }
 
@@ -126,25 +92,34 @@ export function loaded() {
   return ready().then(() => loadAll(want));
 }
 
-/** Register an area: its English catalog (the source) and the loader of its Bulgarian one. Idempotent per area. */
-export function register(name, en, bgLoader) {
-  if (areas.has(name)) return;
+/** Normalize the legacy Bulgarian loader function for existing callers. */
+const loadersOf = (loaders) => typeof loaders === 'function' ? { bg: loaders } : loaders || {};
+
+/** Register English source and per-language loaders. Idempotent per area. */
+export function register(name, en, loaders) {
+  // Shared page entries may add their page-only English fallback after the game registered a boot subset.
+  // Existing keys/loaders are never replaced; repeated registration remains idempotent.
+  const existing = areas.get(name);
   for (const k of Object.keys(en || {})) {
+    if (existing && Object.hasOwn(EN, k)) continue;
     if (Object.hasOwn(EN, k)) console.warn(`i18n: key '${k}' is defined twice (area '${name}')`);
     EN[k] = en[k];
   }
-  const a = { name, en, bg: null, load: bgLoader || null, loading: null };
+  if (existing) return;
+  const a = { name, en, value: {}, load: loadersOf(loaders), loading: {} };
   areas.set(name, a);
   // an area registered after the first load (a lazily imported panel) loads at once and re-renders when it lands
-  if (want === 'bg' && firstLoad) loadArea(a).then(() => { if (cur === 'bg') emit(); });
+  const l = want;
+  if (l !== 'en' && firstLoad) loadData(a, l, true).then(() => { if (cur === l) emit(); });
 }
 
 /** Lazy per-language data that is not a catalog (the content names table): data(name) is null until loaded. */
-export function registerData(name, bgLoader) {
+export function registerData(name, loaders) {
   if (datas.has(name)) return;
-  const d = { name, load: bgLoader, value: {}, loading: null };
+  const d = { name, load: loadersOf(loaders), value: {}, loading: {} };
   datas.set(name, d);
-  if (want === 'bg' && firstLoad) loadData(d).then(() => { if (cur === 'bg') emit(); });
+  const l = want;
+  if (l !== 'en' && firstLoad) loadData(d, l).then(() => { if (cur === l) emit(); });
 }
 export function data(name) {
   const d = datas.get(name);
@@ -164,6 +139,7 @@ function switchTo(l, { quiet = false } = {}) {
   cur = l;
   if (isBrowser) {
     document.documentElement.lang = l;
+    document.documentElement.dir = direction(l);
     applyStatic(document);
   }
   if (!quiet) emit();
@@ -181,7 +157,7 @@ export async function setLang(l, { persist = true } = {}) {
   await (firstLoad || ready());
   await loadAll(l);
   if (want !== l) return cur;                      // a newer choice won meanwhile
-  if (l === 'bg' && ![...areas.values()].some((a) => a.bg)) { want = cur; return cur; }   // offline: stay as we are
+  if (l !== 'en' && ![...areas.values()].some((a) => a.value[l])) { want = cur; return cur; }   // offline: stay as we are
   if (cur !== l) switchTo(l);
   else if (from !== l) emit();                     // the first load switched quietly on its way: say so now
   return cur;
@@ -201,26 +177,24 @@ if (isBrowser) {
 }
 
 // ---- lookup and formatting ----------------------------------------------------------------------------------------
-const PLURAL_KEYS = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const GENDER_KEYS = ['m', 'f', 'n', 'pl'];
-const pluralRules = new Map();
-function pluralOfN(n) {
-  let pr = pluralRules.get(cur);
-  if (!pr) { pr = new Intl.PluralRules(cur); pluralRules.set(cur, pr); }
-  return pr.select(Number(n) || 0);
+const formatters = new Map();
+/** One cache, keyed by constructor, locale and complete options (never display text). */
+function intl(kind, options, l = locale()) {
+  const key = JSON.stringify([kind, l, options]);
+  if (!formatters.has(key)) formatters.set(key, new Intl[kind](l, options));
+  return formatters.get(key);
 }
+const pluralOfN = (n) => intl('PluralRules', undefined, cur).select(Number(n) || 0);
 
-/** The raw catalog value of a key in the language in effect (English when Bulgarian has none). */
+/** The raw catalog value in the active language, with English fallback per key. */
 export function raw(key) {
-  if (cur !== 'en' && BG[key] !== undefined) return BG[key];
-  if (EN[key] !== undefined) {
-    if (cur !== 'en' && !missing.has(key)) missing.add(key);
-    return EN[key];
-  }
-  return undefined;
+  if (cur !== 'en' && translated[cur]?.[key] !== undefined) return translated[cur][key];
+  if (cur !== 'en' && EN[key] !== undefined) missing.add(key);
+  return EN[key];
 }
 export const has = (key) => raw(key) !== undefined;
-/** Keys the Bulgarian catalog lacked this session (English was shown): the dev console's checklist. */
+/** Keys a translated catalog lacked this session (English was shown): the dev console's checklist. */
 export const missingKeys = () => [...missing];
 
 let refRender = null;
@@ -292,10 +266,16 @@ function paramText(v, form) {
 
 const PH = /\{([A-Za-z_$][\w$]*)(?::([\w-]+))?\}/g;
 
+/** Isolate interpolated mixed-script text without changing the original name, URL or copyable input value. */
+export function isolate(text) {
+  const s = String(text ?? '');
+  return cur === 'fa' && s && /[A-Za-z\u0590-\u05ff]/u.test(s) && !s.startsWith('\u2068') ? `\u2068${s}\u2069` : s;
+}
+
 /** Fill the placeholders of a catalog string (unknown ones stay visible: a missing param must show, not vanish). */
 export function format(str, params) {
   if (typeof str !== 'string' || !params) return typeof str === 'string' ? str : String(str ?? '');
-  return str.replace(PH, (m, k, form) => (Object.hasOwn(params, k) ? paramText(params[k], form) : m));
+  return str.replace(PH, (m, k, form) => (Object.hasOwn(params, k) ? isolate(paramText(params[k], form)) : m));
 }
 
 /** A whole sentence by key, with named params. An unknown key shows itself (and English is the fallback per key). */
@@ -318,12 +298,15 @@ export function t(key, params) {
 // texts register theirs the same way (names.js ctext: a `touchText` next to a `text`, a `descTouch` next to a `desc`).
 const TWINS_MAX = 400;
 const twins = new Map();
+function keepLatest(map, key, value, limit) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > limit) map.delete(map.keys().next().value);
+}
 /** Remember that `text` reads `touchText` to a touch player. */
 export function touchTwin(text, touchText) {
   if (typeof text !== 'string' || typeof touchText !== 'string' || text === touchText) return;
-  if (twins.has(text)) twins.delete(text);
-  twins.set(text, touchText);
-  if (twins.size > TWINS_MAX) twins.delete(twins.keys().next().value);
+  keepLatest(twins, text, touchText, TWINS_MAX);
 }
 /** The touch words of a line a catalog (or a content text) gave touch words to, else undefined. */
 export const touchOf = (text) => (typeof text === 'string' ? twins.get(text) : undefined);
@@ -337,9 +320,7 @@ const TOLD_MAX = 600;
 const LIST = Symbol('list');
 const told = new Map();
 function remember(text, key, params) {
-  if (told.has(text)) told.delete(text);
-  told.set(text, [key, params]);
-  if (told.size > TOLD_MAX) told.delete(told.keys().next().value);
+  keepLatest(told, text, [key, params], TOLD_MAX);
 }
 
 /** A function that says `text` again in the language in effect, or null when t() / list() did not make it. Call it at
@@ -388,7 +369,12 @@ export function tNodes(key, params = {}) {
       const art = anArticle(p.textContent);
       frag.append(`${form === 'A' ? art[0].toUpperCase() + art.slice(1) : art} `);
     }
-    frag.append(isNode ? p : paramText(p, form));
+    if (isNode && cur === 'fa') {
+      const bdi = document.createElement('bdi');
+      bdi.dir = 'auto';
+      bdi.append(p);
+      frag.append(bdi);
+    } else frag.append(isNode ? p : isolate(paramText(p, form)));
     at = m.index + whole.length;
   }
   if (at < str.length) frag.append(str.slice(at));
@@ -444,19 +430,14 @@ export function applyStatic(root) {
 }
 
 // ---- numbers ------------------------------------------------------------------------------------------------------
-const nf = new Map();
-function numFormat(digits) {
-  const k = `${cur}:${digits}`;
-  let f = nf.get(k);
-  if (!f) { f = new Intl.NumberFormat(NUM_LOCALE[cur] ?? cur, { maximumFractionDigits: digits }); nf.set(k, f); }
-  return f;
-}
 /** A whole number for the locale: 12,340 (English) / 12 340 (Bulgarian, a no-break space from five digits on). */
-export const fmtNum = (n) => numFormat(0).format(Math.trunc(Number(n) || 0));
+export const fmtNum = (n) => intl('NumberFormat', { maximumFractionDigits: 0 }).format(Math.trunc(Number(n) || 0));
 /** A number with up to `digits` decimals: 1.5 / 1,5. */
-export const fmtDec = (n, digits = 1) => numFormat(digits).format(Number(n) || 0);
+export const fmtDec = (n, digits = 1) => intl('NumberFormat', { maximumFractionDigits: digits }).format(Number(n) || 0);
 /** A percent: 10% / 10 % (a no-break space in Bulgarian). */
-export const fmtPct = (n, digits = 0) => (cur === 'bg' ? `${fmtDec(n, digits)} %` : `${fmtDec(n, digits)}%`);
+export const fmtPct = (n, digits = 0) => cur === 'fa'
+  ? intl('NumberFormat', { style: 'percent', maximumFractionDigits: digits }).format((Number(n) || 0) / 100)
+  : (cur === 'bg' ? `${fmtDec(n, digits)} %` : `${fmtDec(n, digits)}%`);
 
 /**
  * A number short enough for a pill: English 12.3k / 1.2M (as always); Bulgarian shows the full grouped number up to
@@ -465,6 +446,7 @@ export const fmtPct = (n, digits = 0) => (cur === 'bg' ? `${fmtDec(n, digits)} 
 export function fmtShort(n) {
   const v = Math.trunc(Number(n) || 0);
   const a = Math.abs(v);
+  if (cur === 'fa') return intl('NumberFormat', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
   if (cur === 'bg') {
     if (a < 1_000_000) return fmtNum(v);
     return `${fmtDec(v / 1_000_000, 1)} млн.`;
@@ -479,9 +461,13 @@ export function fmtShort(n) {
 // "3 дни 4 ч"), a no-break space between a number and its unit so a line never ends on a bare number
 const NB = ' ';
 const UNITS = {
-  en: { s: (n) => `${n}s`, m: (n) => `${n}m`, h: (n) => `${n}h`, d: (n) => `${n}d` },
-  bg: { s: (n) => `${n}${NB}сек`, m: (n) => `${n}${NB}мин`, h: (n) => `${n}${NB}ч`, d: (n) => `${n}${NB}${n === 1 ? 'ден' : 'дни'}` },
+  bg: { s: 'сек', m: 'мин', h: 'ч', d: 'дни' },
+  fa: { s: 'ثانیه', m: 'دقیقه', h: 'ساعت', d: 'روز' },
 };
+function durationUnit(n, unit) {
+  if (cur === 'bg') return `${n}${NB}${unit === 'd' && n === 1 ? 'ден' : UNITS.bg[unit]}`;
+  return cur === 'fa' ? `${fmtNum(n)}${NB}${UNITS.fa[unit]}` : `${n}${unit}`;
+}
 /**
  * A duration: '2h 05m' | '4m 10s' | '12s' | '3d 4h' (English, as always) / '2 ч 05 мин' | '4 мин 10 сек' (Bulgarian).
  * Never negative. Options replace the English regexes callers used to run on the text (they cannot work on Bulgarian):
@@ -492,18 +478,16 @@ const UNITS = {
  */
 export function fmtDuration(ms, { trim = false, cut = null } = {}) {
   const s = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
-  const u = UNITS[cur] ?? UNITS.en;
-  const pad = (n) => String(n).padStart(2, '0');
-  const rule = typeof cut === 'string' ? /^([hms]+)(<10|=0)?$/.exec(cut) : null;
-  const drops = (unit, v) => (trim && v === 0) || Boolean(rule && rule[1].includes(unit)
-    && (rule[2] === '<10' ? v < 10 : rule[2] === '=0' ? v === 0 : true));
-  const two = (a, unit, v, fmt2) => (drops(unit, v) ? a : `${a} ${fmt2}`);
-  if (s < 60) return u.s(s);
+  if (s < 60) return durationUnit(s, 's');
   const m = Math.floor(s / 60);
-  if (m < 60) return two(u.m(m), 's', s % 60, u.s(pad(s % 60)));
   const hrs = Math.floor(m / 60);
-  if (hrs < 48) return two(u.h(hrs), 'm', m % 60, u.m(pad(m % 60)));
-  return two(u.d(Math.floor(hrs / 24)), 'h', hrs % 24, u.h(hrs % 24));
+  const [value, unit, tail, tailUnit] = m < 60 ? [m, 'm', s % 60, 's']
+    : hrs < 48 ? [hrs, 'h', m % 60, 'm'] : [Math.floor(hrs / 24), 'd', hrs % 24, 'h'];
+  const first = durationUnit(value, unit);
+  const rule = typeof cut === 'string' ? /^([hms]+)(<10|=0)?$/.exec(cut) : null;
+  if ((trim && tail === 0) || (rule && rule[1].includes(tailUnit)
+    && (rule[2] === '<10' ? tail < 10 : rule[2] === '=0' ? tail === 0 : true))) return first;
+  return `${first} ${durationUnit(tailUnit === 'h' ? tail : String(tail).padStart(2, '0'), tailUnit)}`;
 }
 
 // ---- dates --------------------------------------------------------------------------------------------------------
@@ -516,7 +500,6 @@ const DATE_STYLES = {
   time: { hour: '2-digit', minute: '2-digit', hour12: false },
   dayTime: { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false },
 };
-const df = new Map();
 /**
  * A date or time for people to read, in the language's locale (English keeps en-GB, the game's format so far):
  * style 'long' (неделя, 12 октомври), 'short' (нд, 12.10), 'day', 'weekday', 'weekdayShort', 'time' (20:00),
@@ -524,24 +507,18 @@ const df = new Map();
  */
 export function fmtDate(ts, style = 'long', tz = undefined) {
   const opts = typeof style === 'string' ? DATE_STYLES[style] ?? DATE_STYLES.long : style;
-  const k = `${cur}:${JSON.stringify(opts)}:${tz ?? ''}`;
-  let f = df.get(k);
-  if (!f) {
-    try { f = new Intl.DateTimeFormat(DATE_LOCALE[cur] ?? cur, tz ? { ...opts, timeZone: tz } : opts); } catch { f = new Intl.DateTimeFormat(DATE_LOCALE[cur] ?? cur, opts); }
-    df.set(k, f);
-  }
+  const l = LANGUAGES[cur]?.dateLocale ?? cur;
+  let f;
+  try { f = intl('DateTimeFormat', tz ? { ...opts, timeZone: tz } : opts, l); }
+  catch { f = intl('DateTimeFormat', opts, l); }
   return f.format(new Date(Number(ts) || 0));
 }
 
 // ---- lists and ordinals -------------------------------------------------------------------------------------------
-const lf = new Map();
 /** "apples, pears and plums" / "ябълки, круши и сливи" ('or': "a, b or c" / "a, b или c"). */
 export function list(items, type = 'and') {
   const arr = (items || []).filter((x) => x !== null && x !== undefined && x !== '').map(String);
-  const k = `${cur}:${type}`;
-  let f = lf.get(k);
-  if (!f) { f = new Intl.ListFormat(cur === 'en' ? 'en' : cur, { type: type === 'or' ? 'disjunction' : 'conjunction', style: 'long' }); lf.set(k, f); }
-  const out = f.format(arr);
+  const out = intl('ListFormat', { type: type === 'or' ? 'disjunction' : 'conjunction', style: 'long' }, cur).format(arr);
   if (arr.length > 1) remember(out, LIST, [arr, type]);
   return out;
 }
@@ -552,6 +529,7 @@ export function list(items, type = 'and') {
  */
 export function ordinal(n, g = 'm') {
   const v = Math.trunc(Number(n) || 0);
+  if (cur === 'fa') return `${fmtNum(v)}م`;
   const tens = Math.abs(v) % 100;
   const last = Math.abs(v) % 10;
   if (cur === 'bg') {
@@ -566,19 +544,20 @@ export function ordinal(n, g = 'm') {
 /** "+25" / "−10" (a real minus sign in Bulgarian). */
 export function fmtSigned(n) {
   const v = Math.trunc(Number(n) || 0);
+  if (cur === 'fa') return intl('NumberFormat', { signDisplay: 'exceptZero', maximumFractionDigits: 0 }).format(v);
   if (v > 0) return `+${fmtNum(v)}`;
   if (v < 0) return `${cur === 'bg' ? '−' : '-'}${fmtNum(-v)}`;
   return fmtNum(0);
 }
 
-/** Test hook: switch synchronously with an already-loaded Bulgarian catalog object (node tests; never the game). */
+/** Test hook: switch synchronously with an optional translated catalog object (node tests; never the game). */
 export function __setForTest(l, bgCatalog = null) {
-  if (bgCatalog) { BG = Object.assign(Object.create(null), bgCatalog); }
+  if (bgCatalog) { translated[l] = Object.assign(Object.create(null), bgCatalog); }
   want = l;
   cur = l;
-  pluralRules.clear();
+  formatters.clear();
 }
-/** Test hook: load every registered Bulgarian area now (node tests import the files directly). */
+/** Test hook: load every registered area for a language now (node tests import the files directly). */
 export async function __loadForTest(l) {
   await loadAll(l);
   want = l;

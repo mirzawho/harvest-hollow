@@ -189,6 +189,10 @@ test('the system prompt is harvey.md\'s honest prompt and names no product of ou
   for (const re of [/Already in the game\?/, /Not possible here:/, /"possible": false/, /docs\/game-features\.md/, /"usable": true/, /"ти"/]) assert.match(SYSTEM_PROMPT, re);
   assert.doesNotMatch(SYSTEM_PROMPT, /Claude|ChatGPT|Anthropic|OpenAI/);
   assert.equal(requestText({ prompts: [{ text: 'a' }], lang: 'en' }).includes('> a'), true);
+  const fa = requestText({ prompts: [{ text: 'یک خربزهٔ ماه اضافه کن' }], lang: 'fa' });
+  assert.match(fa, /Game language of the player: Persian \(fa\)/);
+  assert.match(fa, /Write every visible text in natural English AND Bulgarian/);
+  assert.match(fa, /> یک خربزهٔ ماه اضافه کن/);
   assert.match(glossaryExcerpt('## Grammar x\na\n## Other\nb\n## Tone y\nc'), /a[\s\S]*c/);
   assert.doesNotMatch(glossaryExcerpt('## Grammar x\na\n## Other\nb\n## Tone y\nc'), /b/);
 });

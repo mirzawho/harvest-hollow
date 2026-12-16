@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { ROOT } from './helpers.js';
 
 const PUBLIC = path.join(ROOT, 'public');
@@ -66,17 +67,20 @@ const article = (lang) => {
 };
 const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
-test('privacy page: English and Bulgarian, each complete: every topic, the same sections, the same form', () => {
+test('privacy page: English, Bulgarian and Persian, each complete: every topic, the same sections, the same form', () => {
   const en = article('en');
   const bg = article('bg');
+  const fa = article('fa');
   assert.match(PAGE, /<article[^>]*\bid="en"[^>]*\blang="en"/);
   assert.match(PAGE, /<article[^>]*\bid="bg"[^>]*\blang="bg"/);
+  assert.match(PAGE, /<article[^>]*\bid="fa"[^>]*\blang="fa"[^>]*\bdir="rtl"/);
   const ids = (html, lang) => [...html.matchAll(/\bid="([a-z-]+)"/g)].map((m) => m[1]).filter((x) => x.startsWith(`${lang}-`)).map((x) => x.slice(lang.length + 1));
   assert.deepEqual(ids(bg, 'bg'), ids(en, 'en'), 'the two languages have the same sections and fields, in the same order');
+  assert.deepEqual(ids(fa, 'fa'), ids(en, 'en'), 'Persian has every section and field, in the same order');
   for (const id of ['title', 'short', 'who', 'what', 'helper', 'long', 'ip', 'who-else', 'basis', 'rights', 'delete', 'request', 'text', 'contact']) {
     assert.ok(ids(en, 'en').includes(id), `section ${id}`);
   }
-  for (const html of [en, bg]) {
+  for (const html of [en, bg, fa]) {
     assert.equal((html.match(/<h1\b/g) || []).length, 1, 'one h1 per language');
     assert.deepEqual([...html.matchAll(/name="kind" value="(\w+)"/g)].map((m) => m[1]), ['idea', 'farm', 'copy', 'other']);
     assert.match(html, /<time datetime="2026-10-13">/);
@@ -85,6 +89,10 @@ test('privacy page: English and Bulgarian, each complete: every topic, the same 
     assert.match(html, /github\.com\/KrasimirKralev/);
     assert.match(html, /Railway/);
     assert.match(html, /#k=/, 'never send your key');
+    assert.match(html, /name="text"[^>]*maxlength="2000"/);
+    assert.match(html, /name="contact"[^>]*maxlength="120"/);
+    assert.match(html, /name="website"[^>]*tabindex="-1"[^>]*autocomplete="off"/, 'the honeypot keeps its contract');
+    for (const field of ['kind', 'text', 'contact']) assert.ok(html.includes(`data-err="${field}"`), `${field} errors have a slot`);
   }
   const e = words(en);
   for (const must of ['Krasimir Kralev', 'Bulgaria', 'controller', 'hash', 'browser\'s family', 'Safari on iOS', 'only to reply',
@@ -112,6 +120,47 @@ test('privacy page: English and Bulgarian, each complete: every topic, the same 
   // the informal "ти" of the game's Bulgarian (docs/agent-briefs/i18n-glossary-bg.md), never the capitalised "Вие"
   assert.ok(!/(^|[^\p{L}])(Вие|Ваш\p{L}*|Ви)(?!\p{L})/u.test(b), 'no capitalised Вие');
   assert.ok(/(^|[^\p{L}])ти(?!\p{L})/u.test(b), 'the page says ти');
+  const f = words(fa);
+  for (const must of ['Krasimir Kralev', 'بلغارستان', 'مسئول پردازش داده‌های شما', 'هش', 'Safari روی iOS', 'فقط برای پاسخ',
+    'هیچ کوکی ردیابی، آمارگیری یا تبلیغاتی', '۷ روز', '۱۲ ماه', 'ایالات متحده', 'داده‌هایتان به آمریکا', 'منفعت مشروع',
+    'رضایت', 'دسترسی:', 'حذف:', 'اعتراض:', 'اصلاح:', 'کمیسیون حفاظت از داده‌های شخصی', 'تنظیمات › مزرعه',
+    'همین حالا این مزرعه را حذف کن', 'مزرعه‌ام را نگه دار', 'همهٔ نسخه‌های پشتیبان', 'برگشت‌پذیر نیست', 'ما حقوق‌دان نیستیم',
+    'دفتر خاطرات', 'نشانی IP', '203.0.113.0', 'دستیار داخل بازی', 'OpenAI (ChatGPT)', 'Anthropic (Claude)',
+    'با حساب خودتان', 'هرگز رمزتان را', 'Claude Code', 'کد ما هرگز آن پوشه را باز نمی‌کند', 'تنظیمات › هاروی',
+    'تشخیص گفتار', 'خاموش، مگر اینکه بگویید بله', 'تا وقتی موافقت نکنید', 'کد نصب', 'هرگز اطلاعات ورود',
+    'پیش از ارسال پاک می‌شود', 'حداکثر ۱۲ ماه', 'هرگز فایل ذخیرهٔ مزرعه']) {
+    assert.ok(f.includes(must), `FA says "${must}"`);
+  }
+  assert.doesNotMatch(f, /تنظیمات › دستیار/, 'Persian names the actual Harvey tab');
+  assert.match(PAGE, /href="\?lang=fa" lang="fa" hreflang="fa" data-lang="fa">فارسی<\/a>/, 'the native Persian language choice');
+  assert.match(PAGE, /<span lang="fa">صفحهٔ آغاز<\/span>/, 'the footer has a Persian home label');
+});
+
+test('privacy page: first paint and pickLang agree on query, saved choice and Persian default, even with blocked storage', async () => {
+  const { pickLang, LANGS } = await import('../public/js/privacy.js');
+  const { LANGS: sharedLangs } = await import('../public/js/i18n/core.js');
+  assert.equal(LANGS, sharedLangs, 'privacy uses the shared language list');
+  assert.match(PAGE, /<html lang="fa" dir="rtl">/);
+  const script = /<script>([\s\S]*?)<\/script>/.exec(PAGE)?.[1];
+  assert.ok(script, 'the privacy page selects a language before the first paint');
+  for (const [search, stored, browser, expected] of [
+    ['', null, 'en-US', 'fa'], ['', null, 'bg-BG', 'fa'], ['', 'xx', 'en-US', 'fa'],
+    ['', 'en', 'fa-IR', 'en'], ['', 'bg', 'fa-IR', 'bg'], ['', 'fa', 'en-US', 'fa'],
+    ['?lang=en', 'fa', 'bg-BG', 'en'], ['?lang=bg', 'en', 'fa-IR', 'bg'],
+    ['?lang=fa', 'en', 'en-US', 'fa'], ['?lang=xx', 'bg', 'en-US', 'bg'],
+  ]) {
+    const root = { dataset: {} };
+    runInNewContext(script, { URLSearchParams, document: { documentElement: root }, location: { search },
+      localStorage: { getItem: () => stored }, navigator: { languages: [browser] } });
+    assert.equal(root.lang, expected, `${search}/${stored}/${browser}`);
+    assert.equal(root.dir, expected === 'fa' ? 'rtl' : 'ltr');
+    assert.equal(root.dataset.pvLang, expected, 'the first-paint article selector follows the language');
+    assert.equal(pickLang({ search, stored, languages: [browser] }), expected);
+  }
+  const root = { dataset: {} };
+  runInNewContext(script, { URLSearchParams, document: { documentElement: root }, location: { search: '' },
+    localStorage: { getItem() { throw new Error('blocked'); } } });
+  assert.equal(root.lang, 'fa');
 });
 
 test('privacy page: every number it states is the code\'s own', async () => {
@@ -122,27 +171,39 @@ test('privacy page: every number it states is the code\'s own', async () => {
   const mc = multiConfig({});
   const e = words(article('en'));
   const b = words(article('bg'));
+  const f = words(article('fa'));
+  const digits = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   assert.equal(mc.ttlDays, 7);
   assert.ok(e.includes(`nobody visits for ${mc.ttlDays} days`) && b.includes(`посещавал ${mc.ttlDays} дни`));
+  assert.ok(f.includes(`${digits(mc.ttlDays)} روز کسی به آن سر نزند`));
   assert.equal(KEEP_MS, 365 * 86_400_000);
   assert.ok(e.includes('12 months') && b.includes('12 месеца'));
+  assert.ok(f.includes('۱۲ ماه'));
   assert.equal(LIMITS.CHAT_KEPT, 50);
   assert.ok(e.includes('keeps the last 50') && b.includes('последните 50'));
+  assert.ok(f.includes(`${digits(LIMITS.CHAT_KEPT)} پیام آخر`));
   assert.equal(mc.createPerHour, 5);
   assert.ok(e.includes('at most 5 new farms an hour') && b.includes('най-много 5 нови ферми на час'));
+  assert.ok(f.includes(`حداکثر ${digits(mc.createPerHour)} مزرعهٔ تازه در ساعت`));
   assert.equal(mc.backupDays, 3);
   assert.ok(e.includes('backups from the last three days') && b.includes('от последните три дни'));
+  assert.ok(f.includes('نسخهٔ پشتیبان خودکار از سه روز گذشته'));
   assert.equal(mc.idleMs, 10 * 60_000);
   assert.ok(e.includes('about ten minutes') && b.includes('около десет минути'));
+  assert.ok(f.includes('حدود ده دقیقه'));
   assert.equal(STARS_TTL_MS, 60 * 60_000);
   assert.ok(e.includes('at most once an hour') && b.includes('най-много веднъж на час'));
+  assert.ok(f.includes('حداکثر ساعتی یک بار'));
   // the in-game helper: sharing is OFF until a farmer says yes; shared events are kept 365 days; the sender's numbers
   const tcfg = await import('../server/telemetry/config.js');
   assert.equal(tcfg.TELEMETRY_KEEP_MS, 365 * 86_400_000);
   assert.ok(e.includes('kept 12 months at most') && b.includes('най-много 12 месеца'));
+  assert.ok(f.includes('حداکثر ۱۲ ماه'));
   assert.ok(e.includes('Shared helper requests') && b.includes('Споделените молби към помощника'));
+  assert.ok(f.includes('درخواست‌های به‌اشتراک‌گذاشته‌شدهٔ دستیار'));
   // the helper's own records (agent lane, contract §4.5: finished jobs' files 7 days, job.json 30 days)
   assert.ok(e.includes('The record of a request: 30 days. Its work files: 7 days.') && b.includes('Записът на една молба: 30 дни. Работните ѝ файлове: 7 дни.'));
+  assert.ok(f.includes('سابقهٔ درخواست: ۳۰ روز. فایل‌های کاری: ۷ روز.'));
   const jobs = await import('../server/agent/jobs.js');
   assert.equal(jobs.JOB_FILES_KEEP_MS, 7 * 86_400_000);
   assert.equal(jobs.JOB_RECORD_KEEP_MS, 30 * 86_400_000);
@@ -152,7 +213,7 @@ test('privacy page: every number it states is the code\'s own', async () => {
   assert.ok(PAGE.includes(`maxlength="${PRIVACY_LIMITS.textMax}"`) && PAGE.includes(`maxlength="${PRIVACY_LIMITS.contactMax}"`));
 });
 
-test('privacy page: the form checks exactly what the server checks; the language comes from ?lang= or the browser', async () => {
+test('privacy page: the form checks exactly what the server checks; query/saved language wins, otherwise Persian', async () => {
   const { pickLang, checkRequest, sendRequest, KINDS, LIMITS } = await import('../public/js/privacy.js');
   const { checkPrivacy, PRIVACY_KINDS, PRIVACY_LIMITS } = await import('../server/ideas.js');
   assert.deepEqual([...KINDS], [...PRIVACY_KINDS]);
@@ -164,6 +225,8 @@ test('privacy page: the form checks exactly what the server checks; the language
     { kind: 'other', text: '0123456789' },
     { kind: 'other', text: 'x'.repeat(2000) },
     { kind: 'other', text: 'x'.repeat(2001) },
+    { kind: 'copy', text: 'لطفاً یک نسخه از داده‌های من بفرستید.', contact: 'من@example.test' },
+    { kind: 'farm', text: 'سلام' },
     { kind: 'everything', text: 'Please delete everything.' },
     { text: 'No kind given at all here.' },
     { kind: 'idea', text: 'With a contact of 120.', contact: 'c'.repeat(120) },
@@ -176,11 +239,14 @@ test('privacy page: the form checks exactly what the server checks; the language
     if (!client.ok) assert.equal(client.field, server.field, JSON.stringify(c).slice(0, 60));
   }
   assert.equal(pickLang({ search: '?lang=bg', languages: ['en-US'] }), 'bg');
-  assert.equal(pickLang({ search: '?lang=xx', languages: ['bg-BG', 'en'] }), 'bg');
-  assert.equal(pickLang({ search: '', languages: ['de-DE', 'bg'] }), 'bg', 'the first of OUR languages in the browser\'s list');
-  assert.equal(pickLang({ search: '', languages: ['en-GB', 'bg'] }), 'en');
-  assert.equal(pickLang({ search: '', languages: ['fr'] }), 'en');
-  assert.equal(pickLang({}), 'en');
+  assert.equal(pickLang({ search: '?lang=fa', stored: 'en' }), 'fa');
+  assert.equal(pickLang({ stored: 'en', languages: ['fa-IR'] }), 'en');
+  assert.equal(pickLang({ stored: 'bg', languages: ['fa-IR'] }), 'bg');
+  assert.equal(pickLang({ search: '?lang=xx', languages: ['bg-BG', 'en'] }), 'fa');
+  assert.equal(pickLang({ search: '', languages: ['de-DE', 'bg'] }), 'fa', 'new devices start in Persian');
+  assert.equal(pickLang({ search: '', languages: ['en-GB', 'bg'] }), 'fa');
+  assert.equal(pickLang({ search: '', languages: ['fr'] }), 'fa');
+  assert.equal(pickLang({}), 'fa');
   // the POST: same origin, outcomes told apart
   const calls = [];
   const fetcher = (status, body) => async (url, opts) => { calls.push({ url, opts }); return { ok: status < 300, status, json: async () => body }; };
@@ -188,6 +254,9 @@ test('privacy page: the form checks exactly what the server checks; the language
     { ok: true, id: '0123456789abcdef' });
   assert.equal(calls[0].url, '/api/privacy');
   assert.deepEqual(JSON.parse(calls[0].opts.body), { kind: 'idea', text: 'Delete my idea, please.', contact: 'me@x', lang: 'bg' });
+  const persian = { kind: 'copy', text: '  لطفاً یک نسخه از داده‌های من بفرستید.  ', contact: '  من@example.test  ', lang: 'fa' };
+  assert.deepEqual(await sendRequest(fetcher(201, { ok: true, id: 'persian-request' }), persian), { ok: true, id: 'persian-request' });
+  assert.deepEqual(JSON.parse(calls[1].opts.body), { ...persian, text: persian.text.trim(), contact: persian.contact.trim() }, 'Persian requests keep the same wire fields and language');
   assert.equal((await sendRequest(fetcher(429, { error: 'RATE' }), { kind: 'idea', text: 'x'.repeat(12) })).code, 'RATE');
   assert.equal((await sendRequest(fetcher(503, { error: 'FULL' }), { kind: 'idea', text: 'x'.repeat(12) })).code, 'FULL');
   assert.deepEqual(await sendRequest(fetcher(400, { error: 'BAD_ARGS', field: 'text' }), { kind: 'idea', text: 'x'.repeat(12) }), { ok: false, code: 'BAD', field: 'text' });
@@ -201,14 +270,20 @@ test('privacy page: served at /privacy in multi mode (versioned assets, no third
   const dataDir = tmpDataDir('pvpage');
   const s = await startServer({ ...loadConfig({}), mode: 'multi', multi: multiConfig({ HH_STARS_URL: 'off' }), port: 0, host: '127.0.0.1', dataDir, quiet: true });
   try {
-    for (const p of ['/privacy', '/privacy/']) {
+    for (const p of ['/privacy', '/privacy/', '/privacy?lang=en', '/privacy?lang=bg', '/privacy?lang=fa']) {
       const r = await fetch(`http://127.0.0.1:${s.port}${p}`);
       assert.equal(r.status, 200, p);
       assert.match(r.headers.get('content-type'), /text\/html/);
       const html = await r.text();
-      assert.match(html, /<title>Privacy · Harness Hollow<\/title>/);
+      assert.match(html, /<title>حریم خصوصی · Harness Hollow<\/title>/, 'the static first-paint title is Persian');
+      assert.match(html, /data-lang="en" data-title="Privacy · Harness Hollow"/, 'the complete English article still carries its title');
+      assert.match(html, /data-lang="bg" data-title="Поверителност · Harness Hollow"/, 'the complete Bulgarian article still carries its title');
+      assert.match(html, /data-lang="fa" data-title="حریم خصوصی · Harness Hollow"/);
+      assert.match(html, /<h1 class="pv-h1" id="en-title">Privacy at Harness Hollow<\/h1>/);
+      assert.match(html, /<h1 class="pv-h1" id="bg-title">Поверителност в Harness Hollow<\/h1>/);
       assert.match(html, /src="\/js\/privacy\.js\?v=[0-9a-f]+"/, 'the script is versioned like every page\'s');
       assert.match(html, /href="\/css\/privacy\.css\?v=[0-9a-f]+"/);
+      assert.match(html, /href="\/css\/rtl\.css\?v=[0-9a-f]+"/);
       assert.equal(r.headers.get('referrer-policy'), 'same-origin');
     }
   } finally {

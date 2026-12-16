@@ -1,33 +1,10 @@
-// Content names by language (lane A API over lane B's table, docs/agent-notes/i18n-core.md "Content names").
-// English comes from the content tables themselves (shared/content: generated, never edited); Bulgarian from
-// i18n/bg/names.js, keyed by content id, loaded only with the Bulgarian catalogs. A missing Bulgarian entry falls back
-// to the English name (and counts in "Name ×3" form, so a sentence never gets English grammar glued to Bulgarian).
-//
-//   name(id, { form?, family? }) -> string    form: 'label' (default: a title or a button, "Пшеница"), 'short' (tight
-//                                             labels, "Тръстика"), 'lc' (inside a sentence, "пшеница"), 'pl' (plural),
-//                                             'count' (after a number: "моркова"), 'def' ("хамбарът", the subject),
-//                                             'defObj' ("хамбара", object / after a preposition), 'plDef' ("лехите")
-//   qty(id, n, { family?, form? }) -> string  "12 моркова" | "3 снопа пшеница" | "1 яйце"; English "12 Carrots" | "32 Wheat"
-//                                             form 'chip': "пшеница ×5" / "Wheat ×5" (inventory chips, tight lists)
-//   N(id, family?) / Q(id, n, family?)        refs for t() params: t('x', { crop: N('wheat') }) and in the catalog
-//                                             '{crop}' '{crop:def}' '{crop:count}'; '{q}' renders the quantity
-//   gender(id) -> 'm' | 'f' | 'n' | 'pl' | null   the Bulgarian gender (adjective agreement: catalog { m, f, n })
-//   ctext(family, id, field, english) -> any  a content text field (a description, a letter's body) in the language in
-//                                             effect, else the English value given
-//   setNameOverlay({ bg: { [id]: entry } })   (additive, Harness Hollow mods lane; harness contract §2.6) a farm's mod
-//                                             things' Bulgarian entries, merged over bg/names.js; English comes from the
-//                                             installed defs (the English index is rebuilt)
-//
-// Entry shape in i18n/bg/names.js (lane B), keyed by content id ('family:id' overrides an id shared by families):
-//   { name: 'Морков', g: 'm', pl: 'моркови', count: 'моркова', def: 'морковът', defObj: 'моркова', plDef: 'морковите',
-//     short?: 'Морков', lc?: 'морков', proper?: true (keeps its capital in a sentence),
-//     unit?: ['сноп', 'снопа'] (a mass noun: the unit word after 1 and after any other number), desc?: '...' }
-import { lang, data, registerData, setRefRenderer, touchTwin } from './core.js';
-import { fmtNum } from './core.js';
+// Content names/forms, quantity refs and descriptive text; see docs/localization.md.
+// Localized tables load with the chosen language; missing entries use the shared English definitions.
+import { lang, data, registerData, setRefRenderer, touchTwin, fmtNum } from './core.js';
 import { CONTENT, PLACEABLES, itemOf, pluralOf, lookup } from '../../../shared/content/index.js';
 
-registerData('names', () => import('./bg/names.js'));
-registerData('text', () => import('./bg/text.js'));
+registerData('names', { bg: () => import('./bg/names.js'), fa: () => import('./fa/names.js') });
+registerData('text', { bg: () => import('./bg/text.js'), fa: () => import('./fa/text.js') });
 
 /** The English def for an id: placeables first, then items, then any family that has it. */
 const enIndex = new Map();
@@ -53,23 +30,24 @@ const enName = (id, family) => {
 let modNames = {};
 /** A farm's mod things' Bulgarian entries (Harness Hollow); the English index follows the installed content. */
 export function setNameOverlay(overlay = {}) {
-  modNames = overlay && overlay.bg && typeof overlay.bg === 'object' ? { ...overlay.bg } : {};
+  modNames = overlay && typeof overlay === 'object' ? { ...overlay } : {};
   enIndex.clear();
 }
 
 /** The Bulgarian entry for an id (or null: English is shown). */
 export function entry(id, family) {
-  if (lang() !== 'bg') return null;
-  if (typeof id === 'string' && Object.hasOwn(modNames, id)) return modNames[id];
+  if (lang() === 'en') return null;
+  const overlay = modNames[lang()];
+  if (typeof id === 'string' && overlay && Object.hasOwn(overlay, id)) return overlay[id];
   const tbl = data('names');
   if (!tbl) return null;
   const n = tbl.names ?? tbl;
   return (family && n[`${family}:${id}`]) || n[id] || null;
 }
 
-const lowerFirst = (s) => (s ? s[0].toLocaleLowerCase('bg') + s.slice(1) : s);
+const lowerFirst = (s) => (s ? s[0].toLocaleLowerCase(lang()) + s.slice(1) : s);
 
-/** A content name in the asked form (see the header). */
+/** A content name in the asked grammatical form; 'label' keeps its display capitalization. */
 export function name(id, { form = 'label', family } = {}) {
   const e = entry(id, family);
   if (!e) {
@@ -97,22 +75,22 @@ export function gender(id, family) {
   return e ? e.g ?? null : null;
 }
 
-/**
- * `n` of a thing, as a sentence says it: "12 моркова", "3 снопа пшеница", "1 яйце" / English "12 Carrots", "32 Wheat".
- * form 'chip': "пшеница ×5" / "Wheat ×5".
- */
+/** The noun after a quantity, shared by qty() and Q()'s noun-only interpolation. */
+function countNoun(id, n, family, e) {
+  if (lang() === 'fa') return e?.name ?? enName(id, family);
+  if (!e) return pluralOf(enName(id, family), n);
+  const noun = () => name(id, { form: 'lc', family });
+  if (Array.isArray(e.unit)) return `${n === 1 ? e.unit[0] : e.unit[1] ?? e.unit[0]} ${noun()}`;
+  return n === 1 ? e.one ?? noun() : e.g === 'm' ? e.count ?? e.pl : e.pl ?? e.name;
+}
+
+/** A quantity in a sentence, or form 'chip' for a tight inventory label. */
 export function qty(id, n, { family, form } = {}) {
   const v = Number(n) || 0;
   const e = entry(id, family);
   if (form === 'chip') return `${e ? name(id, { form: 'lc', family }) : enName(id, family)} ×${fmtNum(v)}`;
-  if (!e) {
-    if (lang() === 'bg') return `${enName(id, family)} ×${fmtNum(v)}`;
-    return `${fmtNum(v)} ${pluralOf(enName(id, family), v)}`;
-  }
-  const one = v === 1;
-  if (Array.isArray(e.unit)) return `${fmtNum(v)} ${one ? e.unit[0] : e.unit[1] ?? e.unit[0]} ${name(id, { form: 'lc', family })}`;
-  if (one) return `1 ${e.one ?? name(id, { form: 'lc', family })}`;
-  return `${fmtNum(v)} ${e.g === 'm' ? e.count ?? e.pl : e.pl ?? e.name}`;
+  if (!e && lang() === 'bg') return `${enName(id, family)} ×${fmtNum(v)}`;
+  return `${fmtNum(v)} ${countNoun(id, v, family, e)}`;
 }
 
 /** A content-name ref for t() params ('{crop}', '{crop:def}'). */
@@ -125,13 +103,7 @@ setRefRenderer((ref, form) => {
     if (form === 'chip') return qty(ref.$qty, ref.n, { family: ref.family, form: 'chip' });
     // a float over the farm ("+3 Wheat"): English has always shown the bare name; Bulgarian counts properly
     if (form === 'float') return entry(ref.$qty, ref.family) ? qty(ref.$qty, ref.n, { family: ref.family }) : `${fmtNum(ref.n)} ${enName(ref.$qty, ref.family)}`;
-    if (form === 'noun') {
-      // the noun alone as it follows this count ("моркова" / "Carrots"), for a sentence that prints the number itself
-      const e = entry(ref.$qty, ref.family);
-      if (!e) return pluralOf(enName(ref.$qty, ref.family), ref.n);
-      if (Array.isArray(e.unit)) return `${ref.n === 1 ? e.unit[0] : e.unit[1] ?? e.unit[0]} ${name(ref.$qty, { form: 'lc', family: ref.family })}`;
-      return ref.n === 1 ? e.one ?? name(ref.$qty, { form: 'lc', family: ref.family }) : e.g === 'm' ? e.count ?? e.pl : e.pl ?? e.name;
-    }
+    if (form === 'noun') return countNoun(ref.$qty, ref.n, ref.family, entry(ref.$qty, ref.family));
     return qty(ref.$qty, ref.n, { family: ref.family });
   }
   return name(ref.$name, { form: form || 'label', family: ref.family });
@@ -142,7 +114,7 @@ setRefRenderer((ref, form) => {
  * lanes B and C) when it has one, else the English value the caller already holds. `field` may be a path ('letter.body').
  */
 export function ctext(family, id, field, english) {
-  if (lang() !== 'bg') return english;
+  if (lang() === 'en') return english;
   if (field === 'desc' || field === 'name') {
     const e = entry(id, family);
     if (e && e[field] !== undefined) {

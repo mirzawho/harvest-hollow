@@ -20,6 +20,7 @@
 //   wheelPx(e, page) -> px         the sideways distance of a wheel event, 0 when it is not this helper's (pure)
 import { h } from './dom.js';
 import { t } from '../i18n/index.js';
+import { clampScrollLeft, isRTL, scrollEdges } from './rtl.js';
 
 /** Every row of the game's UI that scrolls sideways (css overflow-x: auto; test/ui-hscroll.test.js keeps it whole). */
 export const ROWS = ['.seed-strip', '.seed-tray', '.hh-tabs', '.up-strip', '.lg-hub', '.lg-track', '.pn-quick',
@@ -38,9 +39,8 @@ const LATCH_MS = 300;     // wheel events closer than this are one gesture
 const CUE_PX = 34;        // the frame tabs' and the hub's ‹ › cue width (shell.css, panels-league.css)
 
 /** Which edges of a sideways row have more past them. Pure. */
-export function edgesOf({ scrollLeft = 0, scrollWidth = 0, clientWidth = 0 } = {}) {
-  const max = scrollWidth - clientWidth;
-  return { l: max > EDGE && scrollLeft > EDGE, r: max > EDGE && scrollLeft < max - EDGE };
+export function edgesOf(row = {}) {
+  return scrollEdges(row, EDGE);
 }
 
 /** One arrow press: about one page, the item cut at the edge stays in view. Pure. */
@@ -72,10 +72,9 @@ export function installHscroll() {
   const aim = new WeakMap();      // row -> { to, at }
   function glide(row, dx) {
     const now = performance.now();
-    const max = Math.max(0, row.scrollWidth - row.clientWidth);
     const a = aim.get(row);
     const from = a && now - a.at < 250 ? a.to : row.scrollLeft;
-    const to = Math.max(0, Math.min(max, from + dx));
+    const to = clampScrollLeft(row, from + dx);
     aim.set(row, { to, at: now });
     // a trackpad's many small steps go straight (they are smooth already); a notch or a page glides
     row.scrollTo({ left: to, behavior: still() || Math.abs(dx) < 30 ? 'auto' : 'smooth' });
@@ -97,7 +96,8 @@ export function installHscroll() {
     wheelAt = e.timeStamp;
     if (gap < LATCH_MS && row !== wheelRow) return;
     if (gap >= LATCH_MS) { wheelRow = row; wheelAte = false; }
-    const dx = wheelPx(e, pagePx(row.clientWidth));
+    // A vertical wheel advances in reading order. Native horizontal wheels and physical drags stay untouched.
+    const dx = wheelPx(e, pagePx(row.clientWidth)) * (isRTL(row) ? -1 : 1);
     if (!dx) return;
     const { l, r } = more(row);
     if (dx > 0 ? !r : !l) {
@@ -279,6 +279,14 @@ export function installHscroll() {
         for (const n of rec.addedNodes) touchAll(n);
       }
     }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => {
+      touchAll(doc.body);
+      for (const row of doc.querySelectorAll(OWN_CUE)) {
+        const { l, r } = more(row);
+        row.classList.toggle('more-l', l);
+        row.classList.toggle('more-r', r);
+      }
+    }).observe(doc.documentElement, { attributes: true, attributeFilter: ['dir'] });
   }
   addEventListener('resize', () => { touchAll(doc.body); }, { passive: true });
   touchAll(doc.body);

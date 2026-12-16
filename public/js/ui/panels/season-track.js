@@ -11,7 +11,8 @@ import { h, icon, svgIcon, fmt, fmtShort, createKit, fill } from './kit.js';
 import { banner, lockedBody, toTop } from './fair.js';
 import { trackOf, levelOf, actFor, canAct, ARGS, SEASONAL_TRACK_UNLOCK } from './league-rules.js';
 import { hubNav, hubSig, ring, rewardChips, rewardText } from './league-kit.js';
-import { t, lang, ctext, has, name as cname } from '../../i18n/index.js';
+import { t, lang, locale, ctext, has, name as cname } from '../../i18n/index.js';
+import { centerInRow } from '../rtl.js';
 
 /** A coat's word in the language in effect (text-b `coats`). */
 const coatName = (id) => ctext('coats', id, 'name', id);
@@ -98,7 +99,7 @@ export const seasonTrackPanel = {
           const strip = body.querySelector('.lg-track');
           const asked = Number.isSafeInteger(ctx.args?.tier) ? body.querySelector(`.lg-tier[data-tier="${ctx.args.tier}"]`) : null;
           const cur = asked ?? body.querySelector('.lg-tier.claim') ?? body.querySelector('.lg-tier.now');
-          if (strip && cur) strip.scrollLeft = Math.max(0, cur.offsetLeft - strip.clientWidth / 2 + cur.offsetWidth / 2);
+          centerInRow(strip, cur);
           if (asked) { asked.classList.add('wk-focus'); setTimeout(() => asked.classList.remove('wk-focus'), 2600); }
         }));
       }
@@ -196,7 +197,7 @@ const cap = (s) => String(s).replace(/^./, (c) => c.toUpperCase());
 /** "1 Sept" in the farm's zone. */
 function dateText(ms, state) {
   try {
-    return new Intl.DateTimeFormat(lang() === 'bg' ? 'bg-BG' : 'en-GB', { timeZone: state?.meta?.tz || 'UTC', day: 'numeric', month: lang() === 'bg' ? 'long' : 'short' }).format(ms);
+    return new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : locale(), { timeZone: state?.meta?.tz || 'UTC', day: 'numeric', month: lang() === 'en' ? 'short' : 'long' }).format(ms);
   } catch { return ''; }
 }
 

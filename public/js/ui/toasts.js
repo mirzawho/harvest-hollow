@@ -13,7 +13,7 @@
 // one ceiling list (the top HUD), re-checked while it is up; never on an open panel's body; never cut by a side panel.
 import { SAFETY, CONTENT } from '../../../shared/content/index.js';
 import { ERR } from '../../../shared/net/protocol.js';
-import { h, icon, svgIcon } from './dom.js';
+import { h, icon, svgIcon, fmt } from './dom.js';
 import { LAYOUT_Q } from './layout.js';
 import { t, tn, list, N, name as cname, onLang, retell } from '../i18n/index.js';
 
@@ -497,7 +497,7 @@ export function createToasts(S, errText) {
         el.dataset.n = String(n);
         let c = el.querySelector('.count');
         if (!c) { c = h('span.count'); el.append(c); }
-        c.textContent = `×${n}`;
+        c.textContent = `×${fmt(n)}`;
         el.classList.remove('shake');
         void el.offsetWidth;
         el.classList.add('shake');
@@ -508,7 +508,7 @@ export function createToasts(S, errText) {
     }
     const badge = iconId ? h('span.ti', icon(iconId, { size: 30 })) : h(`span.ti.${kind}`, { 'aria-hidden': 'true' }, KIND_GLYPH[kind] || 'i');
     const tx = h('span.tx', ...named(text));
-    const el = h(`div.toast${action ? '.has-act' : ''}`, { dataset: { text, kind } }, badge, tx, count > 1 ? h('span.count', `×${count}`) : null);
+    const el = h(`div.toast${action ? '.has-act' : ''}`, { dataset: { text, kind } }, badge, tx, count > 1 ? h('span.count', `×${fmt(count)}`) : null);
     let actBtn = null;
     if (action) {
       el._act = action;
@@ -575,7 +575,7 @@ export function createToasts(S, errText) {
         race.t = now;
         let c = race.el.querySelector('.count');
         if (!c) { c = h('span.count'); race.el.append(c); }
-        c.textContent = `×${race.n}`;
+        c.textContent = `×${fmt(race.n)}`;
         clearTimeout(race.el._t);
         race.el._t = setTimeout(() => remove(race.el), 2600);
         return race.el;

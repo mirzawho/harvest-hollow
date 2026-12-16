@@ -23,7 +23,7 @@
 // on a count left alone on its own line inside a panel ("готови:" / "12"; outside a panel it is a warning).
 // Starts its own server (temp data dir, HH_DEV=1) on --port; ONE headless browser, closed at the end.
 //
-//   node tools/i18n-shots.mjs --port 4481 [--out docs/qa/i18n] [--lang bg|en] [--device desktop|iphone|small|all
+//   node tools/i18n-shots.mjs --port 4481 [--out docs/qa/i18n] [--lang bg|en|fa] [--device desktop|iphone|small|all
 //        |iphone-land|small-land (comma list; all = desktop, iphone, small, iphone-land)]
 //        [--data <a save dir: it is COPIED, never touched>] [--shots flag|all|none] [--no-multi] [--no-walk]
 //        [--only desktop|phone]   (the old spelling: phone = iphone)   [--root <a source tree to serve, e.g. HEAD's>]
@@ -47,7 +47,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 const port = Number(args.port || 4002);
 if (port === 3000 || port === 3300) throw new Error('ports 3000 and 3300 are reserved for the real services');
 const out = path.resolve(ROOT, args.out || 'docs/qa/i18n');
-const LANG = args.lang === 'en' ? 'en' : 'bg';
+const LANG = ['en', 'bg', 'fa'].includes(args.lang) ? args.lang : 'bg';
 const noMulti = Boolean(args['no-multi']) || Boolean(args.data);
 const walk = !args['no-walk'];
 const SHOTS = ['all', 'none'].includes(args.shots) ? args.shots : 'flag';
@@ -183,7 +183,7 @@ async function scan(page, tag) {
     const res = { fail: [], warn: [], matched: [] };
     const range = document.createRange();
     // digits with the marks a count carries ("31 628", "1,003", "×5", "+2", "50 %", "3/4"), and nothing else
-    const LONE_NUMBER = /^[\d\s  .,:;%/+×·•−–-]*\d[\d\s  .,:;%/+×·•−–-]*$/u;
+    const LONE_NUMBER = /^[\p{N}\s  .,:;%٪٫٬/+×·•−–-]*\p{N}[\p{N}\s  .,:;%٪٫٬/+×·•−–-]*$/u;
     for (const s of mustSel) {
       if ([...document.querySelectorAll(s)].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')) res.matched.push(s);
     }
@@ -265,7 +265,7 @@ async function scan(page, tag) {
       // "×5"): a line of one text node that holds only a number while another line of the same node has words. Inside
       // a panel it fails (ui-panels' surfaces); elsewhere it is a warning for the surface's owner
       for (const n of el.childNodes) {
-        if (n.nodeType !== 3 || !/\d/.test(n.textContent) || !/\p{L}/u.test(n.textContent)) continue;
+        if (n.nodeType !== 3 || !/\p{N}/u.test(n.textContent) || !/\p{L}/u.test(n.textContent)) continue;
         const lines = [];
         for (const m of n.textContent.matchAll(/\S+/g)) {
           range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
@@ -292,12 +292,19 @@ async function scan(page, tag) {
       const b = on?.getBoundingClientRect();
       const cls = hub ? 'lg-hub' : 'hh-tabs';
       if (b && (b.left < q.left - 1 || b.right > q.right + 1)) res.fail.push({ kind: 'tab off its strip', text: on.textContent.trim(), cls });
-      if (s.scrollLeft + s.clientWidth < s.scrollWidth - 2 && getComputedStyle(s, '::after').visibility !== 'visible') res.fail.push({ kind: 'tabs past the edge, no cue', text: 'right', cls });
-      if (s.scrollLeft > 2 && getComputedStyle(s, '::before').visibility !== 'visible') res.fail.push({ kind: 'tabs past the edge, no cue', text: 'left', cls });
+      const rtl = getComputedStyle(s).direction === 'rtl';
+      const extent = Math.max(0, s.scrollWidth - s.clientWidth);
+      const min = rtl ? -extent : 0;
+      const max = rtl ? 0 : extent;
+      if (s.scrollLeft < max - 2 && getComputedStyle(s, rtl ? '::before' : '::after').visibility !== 'visible') res.fail.push({ kind: 'tabs past the edge, no cue', text: 'right', cls });
+      if (s.scrollLeft > min + 2 && getComputedStyle(s, rtl ? '::after' : '::before').visibility !== 'visible') res.fail.push({ kind: 'tabs past the edge, no cue', text: 'left', cls });
     }
     // dock labels that overlap their neighbours (the old check, kept)
     const lbls = [...document.querySelectorAll('.dock-minis .dock-mini .lbl')].filter((l) => l.offsetParent).map((l) => l.getBoundingClientRect());
-    for (let i = 1; i < lbls.length; i++) if (lbls[i].left < lbls[i - 1].right - 1 && Math.abs(lbls[i].top - lbls[i - 1].top) < 4) res.fail.push({ kind: 'overlap', text: 'dock-mini labels overlap', over: Math.round(lbls[i - 1].right - lbls[i].left) });
+    for (let i = 0; i < lbls.length; i++) for (let j = i + 1; j < lbls.length; j++) {
+      const over = Math.min(lbls[i].right, lbls[j].right) - Math.max(lbls[i].left, lbls[j].left);
+      if (over > 1 && Math.abs(lbls[i].top - lbls[j].top) < 4) res.fail.push({ kind: 'overlap', text: 'dock-mini labels overlap', over: Math.round(over) });
+    }
     return res;
   }, MUST_MATCH, NO_ELLIPSIS).catch((e) => ({ fail: [{ kind: 'scan', text: String(e).slice(0, 120) }], warn: [], matched: [] }));
   for (const s of r.matched) matched.add(s);

@@ -7,6 +7,9 @@ import path from 'node:path';
 import { ROOT, T0, makeFarm, must } from './helpers.js';
 import { BRAND, DEFAULT_FARM_NAMES, farmName, ownFarmName } from '../shared/brand.js';
 import { createFarm, validateState } from '../shared/rules/state.js';
+import EN_MULTI from '../public/js/i18n/en/multi.js';
+import BG_MULTI from '../public/js/i18n/bg/multi.js';
+import FA_MULTI from '../public/js/i18n/fa/multi.js';
 
 const OLD = 'Harvest Hollow';
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -38,12 +41,12 @@ test('a farm made before the rename keeps its save and shows the new name; a nam
 
 test('no page, manifest or catalog a player or visitor sees says the old name', () => {
   const files = ['public/index.html', 'public/landing.html', 'public/privacy.html', 'public/manifest.webmanifest',
-    'public/manifest.bg.webmanifest', 'server/banner.js', 'server/multi.js', 'README.md', 'PRIVACY.md', 'deploy/cloud.md'];
-  for (const dir of ['public/js/i18n/en', 'public/js/i18n/bg']) {
+    'public/manifest.bg.webmanifest', 'public/manifest.fa.webmanifest', 'server/banner.js', 'server/multi.js', 'README.md', 'PRIVACY.md', 'deploy/cloud.md'];
+  for (const dir of ['public/js/i18n/en', 'public/js/i18n/bg', 'public/js/i18n/fa']) {
     for (const f of fs.readdirSync(path.join(ROOT, dir))) if (f.endsWith('.js')) files.push(`${dir}/${f}`);
   }
   for (const f of files) assert.doesNotMatch(read(f), /Harvest Hollow/, f);
-  for (const f of ['public/manifest.webmanifest', 'public/manifest.bg.webmanifest']) {
+  for (const f of ['public/manifest.webmanifest', 'public/manifest.bg.webmanifest', 'public/manifest.fa.webmanifest']) {
     const m = JSON.parse(read(f));
     assert.equal(m.name, BRAND, f);
     assert.equal(m.short_name, BRAND, f);
@@ -54,7 +57,10 @@ test('no page, manifest or catalog a player or visitor sees says the old name', 
   // the loading screen and the slot picker show the wordmark, named for screen readers
   assert.match(index, /<img class="boot-logo" src="\/assets\/art\/logo\.png" alt="Harness Hollow" width="1200" height="538">/);
   assert.match(index, /<img class="slot-logo" src="\/assets\/art\/logo-wide\.png" alt="Harness Hollow" width="1400" height="336"( loading="lazy")?>/);
-  assert.match(read('public/landing.html'), /<title>Harness Hollow · a cozy farm for two<\/title>/);
+  const landingTitle = /<title>([^<]+)<\/title>/.exec(read('public/landing.html'))?.[1];
+  assert.equal(landingTitle, FA_MULTI['multi.ld.title'], 'the first-paint title is Persian');
+  assert.equal(EN_MULTI['multi.ld.title'], 'Harness Hollow · a cozy farm for two', 'the English title remains available');
+  for (const catalog of [EN_MULTI, BG_MULTI, FA_MULTI]) assert.ok(catalog['multi.ld.title'].startsWith(`${BRAND} · `), 'every localized title keeps the brand');
   assert.match(read('public/landing.html'), /alt="Harness Hollow"/);
 });
 

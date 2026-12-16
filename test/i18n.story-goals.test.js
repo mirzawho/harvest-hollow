@@ -110,6 +110,35 @@ test('Bulgarian: goal cards, quest tasks, labels, land lines and the Almanac rea
   }
 });
 
+test('Persian: generated goals, quest tasks and item hints contain localized text, not unresolved templates', async () => {
+  await I.__loadForTest('fa');
+  const clean = (s, where) => {
+    assert.equal(typeof s, 'string', where);
+    assert.doesNotMatch(s, /\{[A-Za-z_$]|undefined|NaN|\[object|goals\.|feed\./, `${where}: ${s}`);
+    assert.doesNotMatch(s, /\b(?:the|and|your|XP|Wheat|Barn|Harvest)\b/, `${where}: ${s}`);
+    assert.match(s, /[\u0600-\u06ff]/u, where);
+  };
+  try {
+    for (const [s, now] of farms()) {
+      for (const pid of ['p1', 'p2']) {
+        for (const c of goals(s, pid, now, { all: true }).all ?? []) {
+          if (c.kind !== 'pet') clean(goalText(c.msg), c.msg.key);
+        }
+      }
+    }
+    for (const q of CONTENT.quests.values()) {
+      for (const task of q.tasks) {
+        clean(goalText(taskMsg(task)), `${q.id}: task`);
+        clean(goalText(taskLabelMsg(task)), `${q.id}: label`);
+      }
+    }
+    for (const e of CONTENT.expansions.values()) {
+      for (const p of e.proof ?? []) clean(goalText(moreMsg({ ...p, ref: Array.isArray(p.ref) ? p.ref[0] : p.ref })), `${e.id}: proof`);
+    }
+    assert.doesNotMatch(goalText({ key: 'common.in', params: { d: { $mmss: 125_000 } } }), /[0-9]|ч|мин/);
+  } finally { I.__setForTest('en'); }
+});
+
 test('the feed: every line starts with its actor in both languages, and reads as Bulgarian', async () => {
   for (const cat of [EN_FEED, BG_FEED]) {
     for (const [k, v] of Object.entries(cat)) {

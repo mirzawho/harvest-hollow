@@ -18,7 +18,7 @@ import { levelOf, available } from './core.js';
 import { h, fmt, fmtDuration, createKit, icon, svgIcon, fill, chip, bar, counted } from './kit.js';
 import { careGlyph, coatSwatch } from './home-art.js';
 import { animalSwitch, babyNoun, animalName, nameEditor, nameOf } from './nursery.js';
-import { t, has, lang, N, ctext, fmtDec, ordinal, name as cname } from '../../i18n/index.js';
+import { t, has, lang, N, ctext, fmtDec, fmtPct, ordinal, name as cname } from '../../i18n/index.js';
 
 const COAT_NAMES = { white: 'White', brown: 'Brown', spotted: 'Spotted', golden: 'Golden' };
 const coatEnglish = (id) => COAT_NAMES[id] ?? BREEDING.seasonCoats?.find((c) => c.id === id)?.id?.replace(/^./, (c) => c.toUpperCase()) ?? id;
@@ -135,7 +135,7 @@ function goldenLine(n, noun) {
 function oddsBox(v, sp) {
   return h('div.br-odds', { role: 'list', 'aria-label': t('home.breed.oddsAria') },
     ...v.odds.map((c) => h('div.br-odd', { role: 'listitem' }, coatSwatch(c.id, { size: 34 }),
-      h('span', h('b', coatName(c.id)), h('small', `${fmtDec(c.bp / 100, 2)}${lang() === 'bg' ? '\u00a0' : ' '}%`)),
+      h('span', h('b', coatName(c.id)), h('small', lang() === 'fa' ? fmtPct(c.bp / 100, 2) : `${fmtDec(c.bp / 100, 2)}${lang() === 'bg' ? '\u00a0' : ' '}%`)),
       bar(c.bp / 4000, null, `pn-thin br-odd-bar br-odd-${c.id}`))),
     sp ? h('p.br-golden', svgIcon('star', 18), goldenLine(sp.goldenIn, sp.noun)) : null);
 }

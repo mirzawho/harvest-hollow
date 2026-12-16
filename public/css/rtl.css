@@ -1,0 +1,364 @@
+/* Load last on the game, landing and privacy pages (including after lazy sheets).
+   Native RTL is for interface flow only. Never mirror #world, canvases, paintings,
+   projected overlays, tooltips' anchors, tutorial pointers, pointer coordinates or gestures.
+   All overrides are scoped: English and Bulgarian retain their original typography/layout. */
+
+/* The landing page intentionally does not load style.css until a sheet is opened.
+   Register the same hosted face here too so its first Persian paint uses Vazirmatn. */
+@font-face {
+  font-family: 'Vazirmatn'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('../assets/fonts/vazirmatn-variable.woff2') format('woff2');
+}
+
+html[dir="rtl"] {
+  --font-display: 'Vazirmatn', system-ui, sans-serif;
+  --font-ui: 'Vazirmatn', system-ui, sans-serif;
+  --font: 'Vazirmatn', system-ui, sans-serif;
+  --safe-start: var(--sar, env(safe-area-inset-right, 0px));
+  --safe-end: var(--sal, env(safe-area-inset-left, 0px));
+}
+html[dir="rtl"] body { font-family: 'Vazirmatn', system-ui, sans-serif; }
+html[dir="rtl"] :is(.players .who, .players .title) { font-family: var(--font-ui); }
+html[dir="rtl"] :is(.players .who, .players .title) {
+  text-box: normal; height: auto; line-height: 1.5;
+}
+html[dir="rtl"] .players .tag { height: auto; min-height: 48px; gap: 0; }
+html[dir="rtl"] :is(.farm-name, .goal .slot-tag, .goal-rest-sum .tag, .tracker-chip .slot-tag,
+  .coach .who, .ss-label, .tool .name.long, .ld-tag, .ld-act-t) { letter-spacing: normal; }
+html[dir="rtl"] :is(.farm-name, .goal .gt, .goal .gs, .tracker-chip .tc-t, .coach .line,
+  .pn-card-name, .pn-card-text, .pn-intro, .pn-h, .gate-title, .gate-lead,
+  .ld-act-t, .ld-act-s, .ld-sheet-t) { line-height: 1.5; }
+html[dir="rtl"] :is(.btn, .chip, .pn-chipbtn, .hh-tab, .seg button, .lang-opt) {
+  line-height: 1.4;
+}
+html[dir="rtl"] :is(.hh-panel-body .btn, .dlg .btn, .gate-actions .btn, .gate-row .btn) {
+  white-space: normal; overflow-wrap: anywhere; max-inline-size: 100%;
+}
+html[dir="rtl"] :is(.hh-panel-body, .coach .say, .toast, .notice, .conn, .ld-sheet-in,
+  .gate-back, .pv-doc, .pv-ask) { overflow-wrap: anywhere; }
+html[dir="rtl"] :is(.pn-card, .pn-buyrow-text, .pn-recipe-main, .set-row, .ld-farm,
+  .pv-times > div, .pv-kind, .hh-panel-title-text) { min-inline-size: 0; }
+html[dir="rtl"] :is(.pn-card-name, .pn-card-text, .sp-nm, .seed .nm) {
+  max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* Flow alignment; deliberately do not override centred cards or physical diagrams. */
+html[dir="rtl"] :is(.players .farmer, .edge-item, .goal, .goal-rest-sum, .tracker-chip,
+  .conn, .coach-item, .toggle, .slot, .pn-buyrow, .pn-ledger th, .pn-feedtoggle,
+  .pn-relic-main .pn-card-name, .pn-relic-main .pn-card-text, .pn-card-room, .pn-feedswitch,
+  .idea-box, .gate-farms, .gate-key, .gate-back, .up-tab, .av-note,
+  .wk-now-medal, .pc-project, .lg-duel-kind, .nu-choice, .hm-rung button, .br-sp, .br-adult,
+  .fh-visit-list li, .hx-chip-row .chip.hx-chip, .hx-undo-note,
+  .ld-act, .ld-note, .ld-open, .ld-sheet-in) { text-align: start; }
+html[dir="rtl"] :is(.slider output, .pn-ledger .num, .pn-recipe-why .pn-why,
+  .pn-letter-sign, .pn-skip .pn-why, .pn-slip-wanted, .pc-btable .num,
+  .pc-mw-next small, .fh-letter-sign, .ih-foot, .ih-feed-note) { text-align: end; }
+html[dir="rtl"] :is(.field, textarea, select, .pv-input) { text-align: start; }
+/* An empty dir=auto field falls back to LTR in browsers: keep localized placeholders
+   at the reading edge, then let entered names/messages choose their own direction. */
+html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown:not([type="url"], [type="email"], .link-field, .gate-link) {
+  direction: rtl;
+}
+/* Links, email addresses and key chords have their own direction, not the surrounding sentence's. */
+html[dir="rtl"] :is(input[type="url"], input[type="email"], .link-field, .gate-link, kbd) {
+  direction: ltr; unicode-bidi: isolate;
+}
+html[dir="rtl"] :is(.players .nm, .farm-name, .pn-who, .ld-name) { unicode-bidi: plaintext; }
+html[dir="rtl"] :is(.lang-pick, .pv-lang) { flex-wrap: wrap; max-inline-size: 100%; }
+html[dir="rtl"] :is(.lang-opt, .pv-lang a) { unicode-bidi: isolate; }
+
+/* createTips measures the visible box before clamping its physical screen position.
+   Scaling 280px to 266px during that read leaves 6px offscreen after it grows back.
+   Fade only: preserve the measured dimensions, translate3d anchor and tail coordinates. */
+html[dir="rtl"] .tip { animation-name: rtl-tip-fade; }
+@keyframes rtl-tip-fade { from { opacity: 0; } }
+
+/* HUD start = right, end = left. Centred UI and all projected coordinates stay physical. */
+html[dir="rtl"] :is(.hud-tl, .tracker, .hud-bl) { left: auto; right: var(--safe); }
+html[dir="rtl"] :is(.hud-tr, .hud-right, .hud-gear, .dock, .dock-minis) { right: auto; left: var(--safe); }
+html[dir="rtl"] .buffs { left: auto; right: 344px; }
+html[dir="rtl"] .bench-chip { left: auto; right: calc(var(--safe) + 278px); }
+html[dir="rtl"] .edge-menu { right: auto; left: calc(100% + 12px); transform-origin: 0 100%; }
+html[dir="rtl"] .level-star { margin-right: 0; margin-inline-end: -24px; }
+html[dir="rtl"] .level-body {
+  padding-inline: 34px 16px; border-radius: var(--r-l) 10px 10px var(--r-l);
+}
+html[dir="rtl"] .players .tag {
+  margin-left: 0; margin-inline-start: -12px; padding-inline: 26px 16px;
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+}
+html[dir="rtl"] .players li.partner .tag { padding-inline-start: 25px; }
+html[dir="rtl"] .players .face::after { right: auto; left: -4px; }
+html[dir="rtl"] .players .look-btn { left: auto; right: -7px; }
+html[dir="rtl"] .pill { padding-inline: 50px 6px; }
+html[dir="rtl"] .pill > .icon { left: auto; right: -10px; }
+html[dir="rtl"] .pill > .more { margin-left: 2px; margin-inline-start: auto; rotate: 180deg; }
+html[dir="rtl"] #hud-xp-bar > .fill { transform: translateX(calc((1 - var(--p, 0)) * 100%)); }
+html[dir="rtl"] :is(.xp > .fill, .pn-bar-fill) { transform-origin: right center; }
+html[dir="rtl"] .feed li {
+  padding-inline: 10px 6px;
+  box-shadow: inset -4px 0 0 var(--fc, var(--wood-500)), 0 0 0 1.5px var(--paper-edge), var(--drop-soft);
+}
+html[dir="rtl"] .goal:hover { transform: translateX(-3px); }
+html[dir="rtl"] .goal .slot-tag { left: auto; right: -6px; }
+html[dir="rtl"] :is(.goal .bang, .tracker-mode) { right: auto; left: -9px; }
+html[dir="rtl"] .goal-slot.chip > .goal .mini { left: 10px; right: 34px; }
+html[dir="rtl"] .goal-slot.chip:is(:hover, .open) > .goal .slot-tag,
+html[dir="rtl"] .goal-slot.chip > .goal:focus-visible .slot-tag { left: auto; right: -6px; }
+html[dir="rtl"] .goal-slot.chip > .goal { padding-inline: 4px 10px; }
+html[dir="rtl"] .coach-menu { right: auto; left: 10px; }
+html[dir="rtl"] .together-menu { left: auto; right: 0; }
+html[dir="rtl"] .toast { padding-inline: 10px 18px; }
+html[dir="rtl"] .notice { padding-inline: 18px 12px; }
+html[dir="rtl"] .banners { right: auto; left: 96px; }
+html[dir="rtl"] .unlock-banner .x { right: auto; left: -10px; }
+html[dir="rtl"] .rosette { padding-inline: 12px 18px; transform-origin: 0 0; }
+html[dir="rtl"] .hh-panel.size-side { right: auto; left: 76px; }
+html[dir="rtl"] .hh-panel-close { right: auto; left: -14px; }
+html[dir="rtl"] .hh-panel-title .ic { margin-inline: -10px 0; }
+html[dir="rtl"] .hh-panel-title { line-height: 1.4; }
+html[dir="rtl"] .hh-panel-title-text { padding-block-end: 5px; }
+html[dir="rtl"] .hh-tab .badge { margin-left: 0; margin-inline-start: 2px; }
+html[dir="rtl"] .slot .swatches { padding-left: 0; padding-inline-start: 56px; }
+html[dir="rtl"] .slot .pass { margin-left: 0; margin-inline-start: 56px; }
+html[dir="rtl"] .slot .slot-hint { padding-left: 0; padding-inline-start: 56px; }
+html[dir="rtl"] .sw-name { margin-left: 0; margin-inline-start: 4px; }
+html[dir="rtl"] .toggle .sw::after { left: auto; right: 3px; }
+html[dir="rtl"] .toggle[aria-checked="true"] .sw::after { transform: translateX(-20px); }
+html[dir="rtl"] .pn-switch-knob { left: auto; right: 3px; }
+html[dir="rtl"] .pn-feedswitch.on .pn-switch-knob { transform: translateX(-16px); }
+html[dir="rtl"] .settings .set-fold:not([open]) > summary::after { content: '◂'; }
+/* The undo glyph is semantic. Camera turn, playback, clocks and physical scroll arrows are not. */
+html[dir="rtl"] .rtl-directional { rotate: y 180deg; }
+
+/* Auto margins belong to the writing direction, including panel actions and notifications. */
+html[dir="rtl"] :is(.story-sum .more-n, .coach--line .acts, .pn-chalk-left, .pn-chalk-up,
+  .pn-req .pn-chip, .pn-req-n, .pn-ani-pet, .pn-titlepick, .pn-pair-foot .pn-act:last-child,
+  .pc-bundle header small, .pc-shoplink, .wk-fund-head span, .wk-good-have, .idea-count,
+  .hx-form-foot .hx-count, .recap .recap-surprise li > .btn, .beside-sheet .toast.has-act .toast-act) {
+  margin-left: 0; margin-inline-start: auto;
+}
+html[dir="rtl"] :is(.pn-note footer small, .pn-relic-price) { margin-right: 0; margin-inline-end: auto; }
+html[dir="rtl"] :is(.toast-act, .coach .track, .keep-dot) { margin-left: 0; margin-inline-start: 6px; }
+html[dir="rtl"] .conn button { margin-left: 0; margin-inline-start: 4px; }
+html[dir="rtl"] .pn-speech::before { left: auto; right: -9px; rotate: 180deg; }
+html[dir="rtl"] .pc-pet { border-left-width: 2px; border-inline-start: 6px solid var(--who, #C79A55); }
+html[dir="rtl"] .pc-pet-adopt { border-inline-start-color: #E8A33D; }
+html[dir="rtl"] .pc-pet-lines { padding-left: 0; padding-inline-start: 18px; }
+html[dir="rtl"] .hx-quote {
+  border-left: 0; border-inline-start: 4px solid var(--hx-300); border-radius: var(--r-s) 0 0 var(--r-s);
+}
+html[dir="rtl"] .hx-pill { right: auto; left: calc(100% + 10px); }
+html[dir="rtl"] .hx-pill-main {
+  text-align: start; border-radius: 0 var(--r-pill) var(--r-pill) 0; padding-inline: 8px 6px;
+}
+html[dir="rtl"] .hx-pill-x {
+  border-left: 0; border-inline-start: 2px solid var(--paper-edge); border-radius: var(--r-pill) 0 0 var(--r-pill);
+}
+/* Card adornments are logical UI corners, not world-space anchors. */
+html[dir="rtl"] :is(.pill .badge, .tool .badge, .pn-slot-x) { right: auto; left: -8px; }
+html[dir="rtl"] :is(.dock-btn .badge, .dock .m-menu-btn .badge) { right: auto; left: -9px; }
+html[dir="rtl"] :is(.seed .badge, .dock-mini .badge, .pn-tick, .goal-slot.chip > .goal .bang,
+  .story-sum.bang::after, .goal-rest-sum.bang::after, .tracker-chip.bang::after) { right: auto; left: -6px; }
+html[dir="rtl"] .social-btn .badge { right: auto; left: -7px; }
+html[dir="rtl"] .tool .key { left: auto; right: -5px; }
+html[dir="rtl"] .seed .stock { left: auto; right: -5px; }
+html[dir="rtl"] :is(.tool .chev, .tool[data-tool="seed_bag"]::after, .pn-wishbtn, .pn-keep-tag) { right: auto; left: 4px; }
+html[dir="rtl"] .pn-stack-n { right: auto; left: 8px; }
+html[dir="rtl"] .pn-slot-out { right: auto; left: 14px; }
+html[dir="rtl"] .pn-slot-by { left: auto; right: 5px; }
+html[dir="rtl"] .pn-ribbon { left: auto; right: -6px; border-radius: 8px 3px 3px 8px; }
+html[dir="rtl"] .pn-ribbon::before { left: auto; right: 0; rotate: y 180deg; }
+html[dir="rtl"] .pn-ribbon.pn-free-tag { right: auto; left: -6px; border-radius: 3px 8px 8px 3px; }
+html[dir="rtl"] .pn-ribbon.pn-free-tag::before { right: auto; left: 0; }
+html[dir="rtl"] .pn-ribbon.pn-demand { right: -4px; }
+html[dir="rtl"] .farm-book :is(.dock-mini .badge, .social-btn .badge) { right: auto; left: 0; }
+
+/* Sticky pseudo-elements follow flex flow. Classes still describe PHYSICAL edges for JS.
+   Do not rotate an entire scroller or invert native swipe/drag deltas. */
+html[dir="rtl"] :is(.hh-tabs, .lg-hub)::before,
+html[dir="rtl"] :is(.hh-tabs, .lg-hub)::after,
+html[dir="rtl"] :is(.hs-arrow, .tray-arrow) {
+  /* ‹ and › are bidi-mirrored characters: their physical direction must not flip again. */
+  direction: ltr; unicode-bidi: isolate;
+}
+html[dir="rtl"] :is(.hh-tabs, .lg-hub)::before {
+  content: '›' / ''; left: auto; right: calc(-1 * var(--tab-pad, var(--hub-pad, 2px)));
+  margin-right: 0; margin-left: -38px;
+  background: linear-gradient(270deg, var(--wood-300) 55%, transparent); visibility: hidden;
+}
+html[dir="rtl"] :is(.hh-tabs, .lg-hub)::after {
+  content: '‹' / ''; right: auto; left: calc(-1 * var(--tab-pad, var(--hub-pad, 2px)));
+  margin-left: 0; margin-right: -38px;
+  background: linear-gradient(90deg, var(--wood-300) 55%, transparent); visibility: hidden;
+}
+html[dir="rtl"] .hh-tabs { --tab-pad: 10px; }
+html[dir="rtl"] .lg-hub::before {
+  margin-left: -42px; background: linear-gradient(270deg, var(--paper-100) 55%, transparent);
+}
+html[dir="rtl"] .lg-hub::after {
+  margin-right: -42px; background: linear-gradient(90deg, var(--paper-100) 55%, transparent);
+}
+html[dir="rtl"] :is(.hh-tabs, .lg-hub).more-r::before,
+html[dir="rtl"] :is(.hh-tabs, .lg-hub).more-l::after { visibility: visible; }
+html[dir="rtl"] .seed-strip::before {
+  left: auto; right: calc(-1 * var(--hs-pl)); margin-right: 0; margin-left: calc(-30px - var(--hs-gap));
+  border-radius: 0 var(--r-pill) var(--r-pill) 0; opacity: 0;
+  -webkit-mask-image: linear-gradient(270deg, #000 40%, transparent);
+  mask-image: linear-gradient(270deg, #000 40%, transparent);
+}
+html[dir="rtl"] .seed-strip::after {
+  right: auto; left: calc(-1 * var(--hs-pr)); margin-left: 0; margin-right: calc(-30px - var(--hs-gap));
+  border-radius: var(--r-pill) 0 0 var(--r-pill); opacity: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent);
+  mask-image: linear-gradient(90deg, #000 40%, transparent);
+}
+html[dir="rtl"] .seed-strip.hs-r::before,
+html[dir="rtl"] .seed-strip.hs-l::after { opacity: 1; }
+html[dir="rtl"] .tray-arrow.left { order: 2; }
+html[dir="rtl"] .tray-arrow.right { order: -1; }
+
+/* Front door: reverse navigation chevrons, never the orb's image/video or the Play triangle. */
+html[dir="rtl"] .ld-lang { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
+html[dir="rtl"] .ld-act { padding-inline: 10px 16px; }
+html[dir="rtl"] .ld-act--play { padding-inline: 12px 22px; }
+html[dir="rtl"] .ld-open { padding-inline: 16px 8px; border-radius: 0 18px 18px 0; }
+html[dir="rtl"] .ld-open::after { margin-left: 0; margin-inline-start: auto; transform: rotate(225deg); }
+html[dir="rtl"] .ld-open:hover::after { transform: translateX(-2px) rotate(225deg); }
+html[dir="rtl"] .ld-forget {
+  border-left: 0; border-inline-start: 1px solid rgba(255, 255, 255, .16); border-radius: 18px 0 0 18px;
+}
+html[dir="rtl"] :is(.ld-ttl-moon, .ld-link-ic) { margin-right: 0; margin-inline-end: 7px; }
+html[dir="rtl"] .ld-star-n { margin-left: 0; margin-inline-start: 8px; }
+html[dir="rtl"] .ld-box-x { right: auto; left: calc(12px + env(safe-area-inset-left, 0px)); }
+html[dir="rtl"] :is(.ld-link, .ld-farms-t, .ld-sheet-t, .ld-tag, .ld-invite) { overflow-wrap: anywhere; }
+html[dir="rtl"] :is(.pv-doc ul, .pv-doc ol) { padding-left: 0; padding-inline-start: 1.4em; }
+html[dir="rtl"] .pv-steps li { padding-left: 0; padding-inline-start: 4px; }
+html[dir="rtl"] .pv-h3 span { margin-right: 0; margin-inline-end: 4px; }
+
+@media (min-width: 1181px) and (min-height: 501px) {
+  html[dir="rtl"] body.tray-open .coach-slot {
+    right: auto; left: calc(100% - var(--tool-inset, 0px) + 14px);
+  }
+  html[dir="rtl"] body.coach-aside:not(.tray-open) .coach-slot { right: auto; left: calc(100% + 14px); }
+  html[dir="rtl"] #hud:has(#banners > :not(.banner-more)) :is(.toasts, .notice) {
+    left: calc(100% - (var(--safe) + 270px + 100vw / var(--ui-scale) - 450px) / 2);
+  }
+}
+@media (max-width: 1180px), (max-height: 500px) {
+  html[dir="rtl"] .hud-tl { right: calc(var(--safe) + var(--safe-start)); }
+  html[dir="rtl"] :is(.hud-tr, .hud-right, .hud-gear) { left: calc(var(--safe) + var(--safe-end)); }
+  html[dir="rtl"] .tray-wrap {
+    left: auto; right: 0; padding-inline: calc(8px + var(--safe-start)) 0;
+  }
+  html[dir="rtl"] #hud > .dock { right: auto; left: calc(8px + var(--safe-end)); }
+  html[dir="rtl"] .hud-bl { right: calc(8px + var(--safe-start)); }
+  html[dir="rtl"] .pill { padding-inline-end: 8px; }
+  html[dir="rtl"] .tracker { right: calc(var(--safe) + var(--safe-start)); }
+}
+@media (max-width: 959px), (max-height: 500px) {
+  html[dir="rtl"] .pill { padding-inline-end: 12px; }
+}
+@media (max-width: 600px), (max-height: 500px) {
+  html[dir="rtl"] .hud-tl { right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] .hud-tr { left: calc(6px + var(--safe-end)); }
+  html[dir="rtl"] .level-star { margin-inline-end: -16px; }
+  html[dir="rtl"] .level-body { padding-inline: 20px 8px; }
+  html[dir="rtl"] .pill { padding-inline: 30px 10px; }
+  html[dir="rtl"] .pill > .icon { right: -9px; }
+  html[dir="rtl"] .buffs { right: 0; }
+  html[dir="rtl"] .bench-chip { right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] .tracker-chip-wrap { left: calc(6px + var(--safe-end)); right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] .tracker-chip { padding-inline: 8px 12px; }
+  html[dir="rtl"] .tracker { right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] #hud { --edge-lane: calc(var(--safe) + 56px + var(--safe-end)); }
+  html[dir="rtl"] :is(.conn, .notice),
+  html[dir="rtl"] #hud:has(#banners > :not(.banner-more)) .notice {
+    right: calc(8px + var(--safe-start)); left: var(--edge-lane);
+    max-width: min(560px, calc(100vw - 8px - var(--safe-start) - var(--edge-lane)));
+  }
+  html[dir="rtl"] .banners { right: calc(12px + var(--safe-start)); left: var(--edge-lane); }
+  html[dir="rtl"] .toasts,
+  html[dir="rtl"] #hud:has(#banners > :not(.banner-more)) .toasts {
+    right: calc(8px + var(--safe-start)); left: var(--edge-lane);
+  }
+  html[dir="rtl"] .toast,
+  html[dir="rtl"] #hud:has(#banners > :not(.banner-more)) .toast {
+    max-width: min(560px, calc(100vw - 8px - var(--safe-start) - var(--edge-lane)));
+  }
+  html[dir="rtl"] #over-panels .over-toasts { right: calc(8px + var(--safe-start)); left: var(--edge-lane); }
+  html[dir="rtl"] #over-panels .over-banners { right: calc(12px + var(--safe-start)); left: var(--edge-lane); }
+  html[dir="rtl"] .unlock-banner .x { left: -6px; }
+  html[dir="rtl"] .unlock-banner.compact:not(.open) > .x { right: auto; left: 2px; }
+  html[dir="rtl"] .card-chip { padding-inline: 10px 50px; text-align: start; }
+  html[dir="rtl"] .hh-panel-close { right: auto; left: calc(10px + var(--safe-end)); }
+  html[dir="rtl"] .hh-panel-title .ic { margin-inline: -8px 0; }
+  html[dir="rtl"] .hh-tabs { --tab-pad: 2px; }
+  html[dir="rtl"] .slot .swatches { padding-inline-start: 0; }
+  html[dir="rtl"] .slot .pass { margin-inline-start: 0; }
+  html[dir="rtl"] .slot .slot-hint { padding-inline-start: 0; }
+  html[dir="rtl"] .pn-pair-foot .pn-act:has(> .pn-pair-go) { margin-inline-start: 0; }
+  html[dir="rtl"] :is(.pn-order-row .pn-order-pay .pn-help-bonus,
+    .pn-order-row:not(.ready) .pn-order-main > .pn-act > .pn-why,
+    .pn-order-wait > .pn-rush-note, .pc-luck small) { text-align: end; }
+  html[dir="rtl"] :is(.pn-order-wait, .pn-slot.buy small, .lg-kind) { text-align: start; }
+  /* Phone queues use grid-flow controls, not the desktop card's floating corners.
+     Keep the cancel button in its cell and the count/author on the now-right-hand icon. */
+  html[dir="rtl"] .pn-slot > .pn-slot-x,
+  html[dir="rtl"] .pn-slot.queued > .pn-slot-x { left: auto; right: auto; }
+  html[dir="rtl"] .pn-slot-out { left: auto; right: 22px; }
+  html[dir="rtl"] .pn-slot-by { left: auto; right: 1px; }
+  html[dir="rtl"] .pn-order-row .pn-order-items .pn-chip .pn-tick { right: auto; left: -5px; }
+  html[dir="rtl"] .hh-panel .hh-panel-title.pn-wsnav-on {
+    left: calc(58px + var(--safe-end)); right: calc(10px + var(--safe-start));
+  }
+  html[dir="rtl"] .hx-pill { right: auto; left: 0; }
+  html[dir="rtl"] .hx-pill-main { padding-inline: 2px; border-radius: 14px; text-align: center; }
+}
+@media (max-width: 600px) {
+  html[dir="rtl"] .tracker-chip-wrap { left: calc(var(--edge-lane) + 8px); }
+  html[dir="rtl"] .buffs { max-width: calc(100vw - 12px - var(--safe-start) - var(--edge-lane)); }
+  html[dir="rtl"] .tray-wrap { left: 0; right: 0; padding: 0; }
+  html[dir="rtl"] #toolbar {
+    padding-inline: calc(6px + var(--safe-start)) calc(6px + var(--safe-end));
+  }
+  html[dir="rtl"] #hud > .dock { left: calc(6px + var(--safe-end)); right: auto; }
+  html[dir="rtl"] :is(.hh-panel, .hh-panel.size-side, .hh-panel.size-wide, .hh-panel.size-full, .hh-panel.size-card) {
+    left: 0; right: 0;
+  }
+  html[dir="rtl"] #hud > .dock :is(.dock-btn, .m-menu-btn) .lbl,
+  html[dir="rtl"] #toolbar .tool-cur .name {
+    line-height: 1.35; white-space: normal; overflow-wrap: anywhere; max-inline-size: 100%; transform: none;
+  }
+  html[dir="rtl"] #hud > .dock .badge { right: auto; left: 2px; transform-origin: 0 0; }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+  /* Keep the physical sheet drag contract (ui/layout.js) intact: only toolbar/HUD flow moves.
+     The sheet stays on the right because its dismissal gesture and clamp use screen x. */
+  html[dir="rtl"] :is(.hh-panel.size-side, .hh-panel.size-wide, .hh-panel.size-full, #panel-menu.hh-panel) {
+    left: auto; right: 0;
+  }
+  html[dir="rtl"] .tracker-chip-wrap { left: auto; right: calc(var(--side-l) + var(--safe-start)); }
+  html[dir="rtl"] .tracker { right: calc(var(--side-l) + var(--safe-start)); }
+  html[dir="rtl"] .tray-wrap {
+    left: 0; right: 0;
+    padding-inline: calc(var(--side-l) + 4px + var(--safe-start)) calc(var(--side-r) + 8px + var(--safe-end));
+  }
+  html[dir="rtl"] #toolbar { left: auto; right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] #hud > .dock { left: auto; right: calc(6px + var(--safe-start)); }
+  html[dir="rtl"] .tool-flyout.tool-pop { left: auto; right: calc(84px + var(--safe-start)); }
+  html[dir="rtl"] .tool-flyout.tool-pop .fly-caret { left: auto; right: -9px; box-shadow: 3px -3px 0 0 var(--wood-700); }
+  html[dir="rtl"] .hud-bl { right: calc(var(--side-l) + var(--safe-start)); }
+  html[dir="rtl"] .banners { right: auto; left: calc(var(--side-r) + 8px + var(--safe-end)); }
+  html[dir="rtl"] .buffs { right: calc(var(--side-l) + 280px); }
+  html[dir="rtl"] #hud > .dock :is(.dock-btn, .m-menu-btn) .lbl {
+    line-height: 1.3; white-space: normal; max-inline-size: 100%; transform: none;
+  }
+  html[dir="rtl"] #hud > .dock .badge { right: auto; left: 1px; transform-origin: 0 0; }
+}
+@media (max-width: 699px) {
+  html[dir="rtl"] .ld-lang { left: auto; }
+}
+@media (min-width: 700px) {
+  html[dir="rtl"] .ld-act { padding-inline: 12px 18px; }
+}

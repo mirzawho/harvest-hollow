@@ -1,37 +1,32 @@
-// The privacy page (public/privacy.html, served at /privacy in multi mode). Both languages are in the page; this shows
-// one: ?lang=en|bg first, else the language this device chose (localStorage 'hh.lang', the same choice the start page,
-// the gates and the game make and follow), else the browser's languages (bg* -> Bulgarian), else English. The switch
+// The privacy page (public/privacy.html, served at /privacy in multi mode). All languages are in the page; this shows
+// one: ?lang= first, else the language this device chose (localStorage 'hh.lang', the same choice the start page,
+// the gates and the game make and follow), else Persian, regardless of the browser's language. The switch
 // changes it at once, keeps ?lang= in the address (a shared link opens in the same language) and is remembered on the
 // device like the game's own toggle. The script's own words (the form's checks and answers) are the 'privacy' catalog
 // area (privacy.page.*), in the language shown; each article carries its own title (data-title).
 // The request form (one per language) checks what the server checks (server/ideas.js checkPrivacy) and POSTs
 // /api/privacy; the words stay in the form on any refusal.
 //
-//   pickLang({ search, stored, languages }) -> 'en' | 'bg'            pure
+//   pickLang({ search, stored }) -> a supported language              pure
 //   checkRequest({ kind, text, contact }) -> { ok } | { ok: false, field, code }   pure
 //   sendRequest(fetch, fields) -> { ok, id } | { ok: false, code: 'RATE'|'FULL'|'BAD'|'NET', field? }   never throws
-import { t, setLang } from './i18n/privacy.js';
+import { t, setLang, LANGS, STORAGE_KEY } from './i18n/privacy.js';
 
-export const LANGS = Object.freeze(['en', 'bg']);
+export { LANGS };
 /** The device's language choice (i18n/core.js STORAGE_KEY): one choice for every page of the site. */
-export const LANG_KEY = 'hh.lang';
+export const LANG_KEY = STORAGE_KEY;
 export const KINDS = Object.freeze(['idea', 'farm', 'copy', 'other']);
 export const LIMITS = Object.freeze({ textMin: 10, textMax: 2000, contactMax: 120 });
 
 const chars = (s) => [...String(s ?? '')].length;
 const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
-/** The page's language: ?lang= wins, then the device's choice, then the first browser language that is one of ours,
- *  else English. Pure. */
-export function pickLang({ search = '', stored = null, languages = [] } = {}) {
+/** The page's language: ?lang= wins, then the device's choice, else Persian. Pure. */
+export function pickLang({ search = '', stored = null } = {}) {
   const asked = new URLSearchParams(String(search)).get('lang');
   if (LANGS.includes(asked)) return asked;
   if (LANGS.includes(stored)) return stored;
-  for (const l of languages) {
-    const base = String(l || '').toLowerCase().split('-')[0];
-    if (LANGS.includes(base)) return base;
-  }
-  return 'en';
+  return 'fa';
 }
 
 /** What the server checks (server/ideas.js checkPrivacy), so the form can say what is wrong before it sends. Pure. */
@@ -126,7 +121,7 @@ function wireForm(form, lang, { fetcher = (u, o) => globalThis.fetch(u, o) } = {
   for (const r of form.querySelectorAll('input[name="kind"]')) r.addEventListener('change', () => say('kind', ''));
 }
 
-/** Show one language (the other article hidden), mark the switch, name the page; `keep` remembers it on the device. */
+/** Show one language (the other articles hidden), mark the switch, name the page; `keep` remembers it on the device. */
 function show(lang, { doc = document, push = false, keep = false } = {}) {
   for (const a of doc.querySelectorAll('article.pv-doc')) {
     a.hidden = a.dataset.lang !== lang;
@@ -137,8 +132,10 @@ function show(lang, { doc = document, push = false, keep = false } = {}) {
     else a.removeAttribute('aria-current');
   }
   doc.documentElement.lang = lang;
+  doc.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
   doc.documentElement.dataset.pvLang = lang;
-  // the script's own words follow (the Bulgarian catalog loads only when that language shows)
+  for (const label of doc.querySelectorAll('.pv-links [lang]')) label.hidden = label.lang !== lang;
+  // the script's own words follow (translated catalogs load only when their language shows)
   setLang(lang, { persist: keep });
   if (push) {
     const u = new URL(location.href);
@@ -152,8 +149,7 @@ function readChoice() {
 }
 
 function boot() {
-  const lang = pickLang({ search: location.search, stored: readChoice(),
-    languages: navigator.languages?.length ? navigator.languages : [navigator.language] });
+  const lang = pickLang({ search: location.search, stored: readChoice() });
   show(lang);
   for (const a of document.querySelectorAll('.pv-lang a')) {
     a.addEventListener('click', (e) => {
@@ -164,9 +160,9 @@ function boot() {
   }
   for (const h of document.querySelectorAll('.pv-h1')) h.tabIndex = -1;
   for (const form of document.querySelectorAll('form.pv-form')) wireForm(form, form.dataset.lang);
-  // a link into the other language's section (#bg-request opened with ?lang=en): show that language
-  const hashLang = /^#(en|bg)(-|$)/.exec(location.hash);
-  if (hashLang && hashLang[1] !== lang) show(hashLang[1]);
+  // a link into another language's section (#bg-request opened with ?lang=en): show that language
+  const hashLang = /^#([a-z]+)(-|$)/.exec(location.hash);
+  if (hashLang && LANGS.includes(hashLang[1]) && hashLang[1] !== lang) show(hashLang[1]);
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView?.();
 }
 

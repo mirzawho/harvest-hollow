@@ -19,6 +19,8 @@ function memStorage() {
 }
 globalThis.location = { pathname: `/f/${ID}`, origin: ORIGIN, protocol: 'https:', host: 'hh.test', search: '', hash: '', reload() {}, assign() {} };
 globalThis.localStorage = memStorage();
+// Original interaction assertions use a remembered English choice, not the new-device default.
+globalThis.localStorage.setItem('hh.lang', 'en');
 globalThis.sessionStorage = memStorage();
 installDom();
 
@@ -32,6 +34,8 @@ before(async () => {
   P = await load('../public/js/ui/privacy.js');
   G = await load('../public/js/ui/farm-gate.js');
   T = (await load('../public/js/i18n/en/privacy.js')).default ?? {};
+  const { setLang } = await import('../public/js/i18n/privacy.js');
+  await setLang('en');
 });
 
 function fakeFetch(answer) {
@@ -135,6 +139,7 @@ test('"Keep my farm" sends nothing; a refusal is said in a toast and the farm st
 
 test('the "This farm was deleted" gate: says so politely, offers a new farm, links the privacy note; "gone" no longer guesses why', () => {
   localStorage.clear();
+  localStorage.setItem('hh.lang', 'en');
   const el = G.showFarmGate('deleted', { farmId: ID });
   assert.equal(el.dataset.gate, 'deleted');
   const t = textOf(el);
@@ -166,8 +171,54 @@ test('links to the privacy note: the ideas box\'s small print (a new tab, the wo
   assert.equal(a.getAttribute('target'), '_blank');
   assert.equal(textOf(a), 'Privacy');
   assert.match(FRONT['front.ideas.privacy'], /Never your IP address/);
+  const { default: FA } = await import('../public/js/i18n/fa/front.js');
+  const { default: BG } = await import('../public/js/i18n/bg/front.js');
+  assert.equal(FRONT['front.more.privacy'], 'Privacy', 'English remains available');
+  assert.equal(BG['front.more.privacy'], 'Поверителност', 'Bulgarian remains available');
+  assert.match(BG['front.ideas.privacy'], /Никога IP адреса ти/);
   const fs = await import('node:fs');
   const landing = fs.readFileSync(new URL('../public/landing.html', import.meta.url), 'utf8');
-  // the one-screen landing page (v2): Privacy sits in the "If you need more" row under the three actions
-  assert.match(landing, /<nav class="ld-more"[^>]*>(?:(?!<\/nav>)[\s\S])*<a class="ld-link" id="ld-privacy" href="\/privacy" data-i18n="front\.more\.privacy">Privacy<\/a>[\s\S]*?<\/nav>/);
+  // Persian is the no-script fallback; the same keyed link localizes to EN/BG at runtime.
+  assert.match(landing, /<html[^>]*lang="fa"[^>]*dir="rtl"/);
+  const link = /<nav class="ld-more"[^>]*>(?:(?!<\/nav>)[\s\S])*<a class="ld-link" id="ld-privacy" href="\/privacy" data-i18n="front\.more\.privacy">([^<]+)<\/a>[\s\S]*?<\/nav>/.exec(landing);
+  assert.ok(link, 'the privacy link remains in the landing navigation');
+  assert.equal(link[1], FA['front.more.privacy']);
+});
+
+test('Bulgarian and Persian privacy rows, safe deletion confirm and deleted gate retain their contracts', async () => {
+  const I = await import('../public/js/i18n/privacy.js');
+  F.session.secret = SECRET;
+  try {
+    for (const lang of ['bg', 'fa']) {
+      await I.__loadForTest(lang);
+      const catalog = (await import(`../public/js/i18n/${lang}/privacy.js`)).default;
+      const sh = shell(false);
+      const fetcher = fakeFetch({ body: { ok: true } });
+      const win = fakeWin();
+      const ui = P.createPrivacyUi(sh.S, { fetcher, win });
+      const box = document.createElement('div');
+      box.append(...ui.settingsRows({ close() {} }));
+      assert.equal(box.querySelector('a[data-privacy="open"]').getAttribute('href'), '/privacy');
+      assert.equal(textOf(box.querySelector('[data-farm-delete="open"]')), catalog['privacy.delete.button']);
+      assert.ok(textOf(box).includes(catalog['privacy.delete.help']), `${lang}: irreversible deletion help is shown`);
+      assert.equal(await ui.deleteFlow(), false, `${lang}: the safe choice cancels deletion`);
+      const confirm = sh.confirms[0];
+      assert.equal(confirm.title, catalog['privacy.delete.confirm.title']);
+      assert.equal(confirm.lead, I.t('privacy.delete.confirm.lead', { farm: 'Sunny Acres' }));
+      assert.equal(confirm.body, catalog['privacy.delete.confirm.body']);
+      assert.equal(confirm.cancel, catalog['privacy.delete.confirm.cancel']);
+      assert.equal(confirm.ok, catalog['privacy.delete.confirm.ok']);
+      assert.equal(confirm.okKind, 'stop');
+      assert.equal(fetcher.calls.length, 0, `${lang}: cancel sends nothing`);
+      assert.equal(win.events.length, 0);
+      const gate = G.showFarmGate('deleted', { farmId: ID });
+      assert.ok(textOf(gate).includes(catalog['privacy.gate.deleted.title']));
+      assert.ok(textOf(gate).includes(catalog['privacy.gate.deleted.lead']));
+      assert.equal(gate.querySelector('a.btn').getAttribute('href'), '/');
+      const link = gate.querySelector('.gate-privacy a');
+      assert.equal(link.getAttribute('href'), '/privacy');
+      assert.equal(textOf(link), catalog['privacy.gate.link']);
+      assert.equal(gate.querySelector('details.gate-key'), null);
+    }
+  } finally { I.__setForTest('en'); }
 });

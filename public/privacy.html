@@ -1,28 +1,50 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <!-- The hosted site's privacy note (multi mode: server/multi.js serves it at /privacy). Every sentence is checked
-       against the code (docs/agent-notes/mf-server.md "Privacy"). Both languages are in this file: without JavaScript
-       both show, one under the other; js/privacy.js shows ?lang=, else the language this device chose on the site
-       (localStorage 'hh.lang'), else the browser's (bg* -> Bulgarian, else English), switches on the toggle (and
+       against the code (docs/agent-notes/mf-server.md "Privacy"). All languages are in this file: without JavaScript
+       all show, one under the other; js/privacy.js shows ?lang=, else the language this device chose on the site
+       (localStorage 'hh.lang'), else Persian regardless of navigator, switches on the toggle (and
        remembers it) and sends the privacy request form. Static: no build stamp needed. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#4C9A3E">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="What Harness Hollow keeps about you, why, for how long, and how to ask for a copy or a deletion. In English and Bulgarian.">
-  <title>Privacy · Harness Hollow</title>
+  <meta name="description" content="Harness Hollow چه داده‌هایی از شما نگه می‌دارد، چرا و تا چه مدت، و چطور می‌توانید درخواست دریافت نسخه یا حذف بدهید. به فارسی، انگلیسی و بلغاری.">
+  <title>حریم خصوصی · Harness Hollow</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/privacy.css">
+  <link rel="stylesheet" href="/css/rtl.css">
+  <style>
+    html[data-pv-lang="fa"] .pv-doc:not([data-lang="fa"]),
+    html[data-pv-lang="en"] .pv-doc:not([data-lang="en"]),
+    html[data-pv-lang="bg"] .pv-doc:not([data-lang="bg"]),
+    html[data-pv-lang="fa"] .pv-links [lang]:not([lang="fa"]),
+    html[data-pv-lang="en"] .pv-links [lang]:not([lang="en"]),
+    html[data-pv-lang="bg"] .pv-links [lang]:not([lang="bg"]) { display: none; }
+  </style>
+  <script>
+    (function () {
+      var L = new URLSearchParams(location.search).get('lang');
+      if (L !== 'en' && L !== 'bg' && L !== 'fa') {
+        try { L = localStorage.getItem('hh.lang'); } catch (e) { L = null; }
+      }
+      if (L !== 'en' && L !== 'bg' && L !== 'fa') L = 'fa';
+      document.documentElement.lang = L;
+      document.documentElement.dir = L === 'fa' ? 'rtl' : 'ltr';
+      document.documentElement.dataset.pvLang = L;
+    })();
+  </script>
 </head>
 <body class="pv-page">
   <header class="pv-top">
     <a class="pv-home" href="/"><img src="/assets/art/logo-wide.png" alt="Harness Hollow" width="1400" height="336"></a>
-    <nav class="pv-lang" aria-label="Language · Език">
+    <nav class="pv-lang" aria-label="زبان · Language · Език">
+      <a href="?lang=fa" lang="fa" hreflang="fa" data-lang="fa">فارسی</a>
       <a href="?lang=en" lang="en" hreflang="en" data-lang="en">English</a>
       <a href="?lang=bg" lang="bg" hreflang="bg" data-lang="bg">Български</a>
     </nav>
@@ -30,8 +52,248 @@
 
   <main id="pv-main" class="pv-main">
 
+<!-- ================================================ فارسی ================================================ -->
+<article class="pv-doc paper" id="fa" lang="fa" dir="rtl" data-lang="fa" data-title="حریم خصوصی · Harness Hollow" aria-labelledby="fa-title">
+  <h1 class="pv-h1" id="fa-title">حریم خصوصی در Harness Hollow</h1>
+  <p class="pv-lead">Harness Hollow یک بازی کوچک و رایگانِ مزرعه‌داری برای دو نفر است. اطلاعات خیلی کمی از شما لازم دارد، فقط تا وقتی نیاز باشد
+    نگهشان می‌دارد، هرگز آن‌ها را نمی‌فروشد و جز شرکت میزبان سایت در اختیار کسی نمی‌گذارد. اینجا همه‌چیز را ساده و روشن گفته‌ایم.</p>
+  <p class="pv-updated">آخرین به‌روزرسانی: <time datetime="2026-10-13">۱۳ اکتبر ۲۰۲۶</time></p>
+
+  <section class="pv-short" aria-labelledby="fa-short">
+    <h2 class="pv-h2" id="fa-short">خلاصه‌اش</h2>
+    <ul>
+      <li>نه حساب کاربری، نه ایمیل، نه کوکی ردیابی، نه آمارگیری و نه تبلیغات.</li>
+      <li>مزرعه‌ای که ۷ روز کسی به آن سر نزند حذف می‌شود؛ خودتان هم هر وقت بخواهید می‌توانید مزرعه‌تان را حذف کنید.</li>
+      <li>ایده‌ها و درخواست‌های حریم خصوصی حداکثر ۱۲ ماه نگه داشته می‌شوند.</li>
+      <li>نشانی IP شما فقط در حافظهٔ سرور و برای جلوگیری از هرزنامه و سوءاستفاده استفاده می‌شود.</li>
+      <li>میزبان سایت Railway است و سرورهایش در ایالات متحده هستند.</li>
+      <li>دستیار داخل بازی درخواست‌هایتان را فقط به هوش مصنوعی انتخابی شما و با حساب خودتان می‌فرستد. اشتراک آن‌ها با ما
+        خاموش است، مگر اینکه خودتان روشنش کنید.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="fa-who">
+    <h2 class="pv-h2" id="fa-who">چه کسی بازی را اداره می‌کند</h2>
+    <p>Harness Hollow پروژه‌ای رایگان و شخصی از <strong>کراسیمیر کرالف (Krasimir Kralev)</strong> است که در بلغارستان زندگی می‌کند.
+      او تصمیم می‌گیرد این سایت چه اطلاعاتی را و چرا نگه دارد؛ به زبان حقوقی، او مسئول پردازش داده‌های شماست. شرکتی پشت این بازی نیست،
+      تبلیغاتی ندارد و چیزی برای خریدن در آن نیست.</p>
+    <p>برای تماس با او از <a href="#fa-request">فرم درخواست حریم خصوصی</a> در انتهای این صفحه استفاده کنید. در گیت‌هاب هم پیدایش می‌کنید:
+      <a href="https://github.com/KrasimirKralev" rel="noopener" dir="ltr">github.com/KrasimirKralev</a>؛ کد بازی آنجا برای همه باز است.
+      گیت‌هاب عمومی است، پس لطفاً اطلاعات خصوصی‌تان را آنجا ننویسید.</p>
+  </section>
+
+  <section aria-labelledby="fa-what">
+    <h2 class="pv-h2" id="fa-what">چه چیزی نگه می‌داریم و چرا</h2>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">🌾</span> مزرعهٔ شما</h3>
+      <p><b>چه چیزی:</b> نام‌هایی که وارد می‌کنید (نام کشاورز، مزرعه و حیوان‌ها)، رنگ و ظاهر کشاورزتان، یادداشت‌هایی که برای هم‌بازی‌تان
+        نصب می‌کنید و خود بازی: زمین‌ها، حیوان‌ها، ساختمان‌ها، سکه‌ها و پیشرفتتان. همچنین زمان پیوستن و آخرین حضور هر کشاورز و منطقهٔ زمانی
+        مرورگری که مزرعه را ساخته است، تا نیمه‌شب مزرعه با نیمه‌شب شما یکی باشد.</p>
+      <p><b>چرا:</b> تا وقتی برمی‌گردید، مزرعه برای هر دوی شما منتظر باشد.</p>
+      <p><b>کلیدها:</b> سرور هرگز لینک شخصی مزرعه، لینک‌های دعوت یا لینک‌های کلید تازه را ذخیره نمی‌کند. فقط اثر انگشت درهم‌سازی‌شدهٔ
+        هر کدام (هش) را نگه می‌دارد؛ برای شناسایی آن‌ها کافی است، اما برای هر کسی که بخواندش، حتی ما، بی‌استفاده است.</p>
+      <p><b>کجا:</b> روی سرور، در پوشهٔ مخصوص مزرعه، همراه با چند نسخهٔ پشتیبان خودکار از سه روز گذشته.</p>
+      <p><b>گفت‌وگو:</b> پیام‌های گفت‌وگو از سرور می‌گذرند تا به هم‌بازی‌تان برسند. تا وقتی مزرعه باز است، سرور ۵۰ پیام آخر را در حافظه‌اش
+        نگه می‌دارد تا کشاورزی که بعداً می‌رسد آن‌ها را ببیند؛ هرگز روی دیسک نوشته نمی‌شوند.</p>
+    </div>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">💡</span> جعبهٔ ایده‌ها</h3>
+      <p><b>چه چیزی:</b> موضوع و متن ایده‌تان، نام و راه تماس اگر بدهید، مزرعهٔ مبدأ اگر از داخل مزرعه فرستاده باشید، زبان شما و خانوادهٔ
+        مرورگرتان، مثلاً «Safari روی iOS» (بدون نسخه و مشخصات دستگاه). نشانی IP شما هرگز ذخیره نمی‌شود.</p>
+      <p><b>چرا:</b> برای خواندن ایده‌تان، فهمیدن اینکه مشکل کجا پیش آمده و پاسخ دادن اگر خواسته باشید. از راه تماس فقط برای پاسخ به شما
+        استفاده می‌کنیم.</p>
+    </div>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">✉️</span> درخواست‌های حریم خصوصی</h3>
+      <p><b>چه چیزی:</b> نوع درخواست، توضیحتان، راه تماس اگر بدهید و زبان شما. نه نشانی IP و نه مرورگر.</p>
+      <p><b>چرا:</b> برای انجام خواسته‌تان و نگه داشتن سابقه‌ای از انجام آن.</p>
+    </div>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">📱</span> روی دستگاه شما</h3>
+      <p>فضای ذخیره‌سازی مرورگرتان کلیدهای این دستگاه برای مزرعه‌هایش، تنظیماتتان (زبان، صدا، گرافیک و کنترل‌ها)، فهرست مزرعه‌هایی که اینجا
+        باز کرده‌اید، یادآوری‌های کوچک (کدام راهنماها را دیده‌اید و دوربین کجا بوده) و عکس‌های دفتر خاطرات مزرعه را نگه می‌دارد.
+        عکس‌ها هرگز از مرورگرتان بیرون نمی‌روند. کلید هر مزرعه فقط به همین سایت فرستاده می‌شود تا بتوانید وارد آن مزرعه شوید.</p>
+      <p><strong>هیچ کوکی ردیابی، آمارگیری یا تبلیغاتی وجود ندارد</strong> و هیچ‌چیز در این صفحه‌ها از سایت دیگری بارگیری نمی‌شود.
+        برای پاک کردن همهٔ این‌ها از یک دستگاه، داده‌های این سایت را در مرورگرتان پاک کنید.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="fa-helper">
+    <h2 class="pv-h2" id="fa-helper">دستیار داخل بازی</h2>
+    <p>وقتی با نوشتن یا صحبت کردن از دستیار بخواهید، مزرعه‌تان را تغییر می‌دهد؛ یک محصول تازه، دستور تهیه یا تزئین. بدون آن هم می‌توانید
+      بازی کنید؛ تا وقتی از آن استفاده نکنید، هیچ‌کدام از موارد زیر اتفاق نمی‌افتد.</p>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">🤖</span> درخواستتان به هوش مصنوعی انتخابی شما می‌رود</h3>
+      <p><b>چه چیزی:</b> سرور مزرعه درخواستتان، سطح مزرعه و زبان بازی، راهنمای تغییر دادن بازی، فهرست چیزهایی که از قبل در بازی هستند و
+        تغییرات قبلی دستیار در مزرعه‌تان (فایل‌های کوچک داده) را به سرویس‌دهندهٔ هوش مصنوعی انتخابی شما می‌فرستد:
+        OpenAI (ChatGPT) یا Anthropic (Claude). هرگز فایل ذخیرهٔ مزرعه، کلید مزرعه یا اطلاعات ورود هیچ‌کس فرستاده نمی‌شود.</p>
+      <p><b>با حساب خودتان:</b> با اشتراک ChatGPT یا Claude خودتان، در صفحهٔ ورود همان سرویس‌دهنده وارد می‌شوید؛ ما هرگز رمزتان را
+        نمی‌بینیم. این کار از سهمیهٔ اشتراک شما استفاده می‌کند و سرویس‌دهنده درخواستتان را طبق مقررات حریم خصوصی خودش پردازش می‌کند
+        (<a href="https://openai.com/policies/privacy-policy/" rel="noopener">OpenAI</a>،
+        <a href="https://www.anthropic.com/legal/privacy" rel="noopener">Anthropic</a>).</p>
+      <p><b>اطلاعات ورود شما:</b> فقط روی سرور مزرعه و در پوشهٔ مخصوص آن، برای همان کشاورزی که وارد شده نگه داشته می‌شود. اطلاعات ورود
+        ChatGPT فایلی است که فقط خود سرور می‌تواند بخواند؛ هرگز در گزارش ثبت یا با کسی به اشتراک گذاشته نمی‌شود. برای Claude، سرور
+        Claude Code را اجرا می‌کند که اطلاعات ورودش را در پوشهٔ خصوصی خودش نگه می‌دارد؛ کد ما هرگز آن پوشه را باز نمی‌کند.
+        در تنظیمات › هاروی از حساب خارج شوید تا این اطلاعات پاک شود؛ با حذف مزرعه هم پاک می‌شود.</p>
+    </div>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">🧩</span> تغییرات مزرعهٔ شما</h3>
+      <p>آنچه دستیار برایتان ساخته (فایل‌ها، بررسی‌های موفق، درخواست شما و خلاصهٔ کوتاه آن) همراه مزرعه نگه داشته می‌شود تا هر دوی شما
+        بتوانید سابقه را ببینید و تغییر را برگردانید. سابقهٔ هر درخواست پس از ۳۰ روز و فایل‌های کاری آن پس از ۷ روز حذف می‌شوند؛
+        تغییراتی که اعمال کرده‌اید تا زمان حذف مزرعه باقی می‌مانند.</p>
+    </div>
+
+    <div class="pv-item">
+      <h3 class="pv-h3"><span aria-hidden="true">🎙️</span> صحبت کردن با دستیار</h3>
+      <p>دکمهٔ میکروفون از تشخیص گفتار خود مرورگر استفاده می‌کند. مرورگر ممکن است صدا را به سرویس سازنده‌اش بفرستد تا به متن تبدیل کند
+        (مثلاً Chrome به Google و Safari به Apple). ما هرگز صدا را دریافت نمی‌کنیم؛ فقط کلماتی که در کادر ظاهر می‌شوند به ما می‌رسند.
+        بلند خواندن پاسخ هم در مرورگرتان انجام می‌شود.</p>
+    </div>
+
+    <div class="pv-item pv-share">
+      <h3 class="pv-h3"><span aria-hidden="true">📤</span> اشتراک درخواست‌ها با ما: خاموش، مگر اینکه بگویید بله</h3>
+      <p>بار اولی که از دستیار استفاده می‌کنید، می‌پرسد آیا درخواست‌هایتان را با تیم Harness Hollow به اشتراک بگذارد تا بازی را برای همه
+        بهتر کنیم. تا وقتی موافقت نکنید، هیچ اطلاعاتی از درخواست‌هایتان با ما به اشتراک گذاشته نمی‌شود. هر زمان بخواهید می‌توانید در
+        تنظیمات › هاروی نظرتان را عوض کنید؛ خاموش کردن این گزینه، مواردی را هم که هنوز منتظر ارسال‌اند حذف می‌کند.</p>
+      <p><b>وقتی روشن است چه چیزی به اشتراک گذاشته می‌شود:</b> خواسته‌تان با کلمات خودتان؛ تغییرات دستیار (فایل‌های دادهٔ آن)؛ آنچه اضافه،
+        تغییر یا حذف کرده‌اند؛ نتیجهٔ بررسی‌ها و کدهای خطای آن‌ها؛ اینکه تغییر را اعمال، رد یا برگردانده‌اید؛ سرویس‌دهنده و مدل هوش مصنوعی؛
+        زبان بازی؛ نسخهٔ بازی و یک کد تصادفی نصب. هرگز اطلاعات ورود، حساب، ایمیل، نشانی یا کلید مزرعه، نشانی IP یا فایل‌های شما فرستاده
+        نمی‌شود؛ نام کشاورز یا مزرعه هم فرستاده نمی‌شود، مگر اینکه خودتان در درخواست نوشته باشید. هر چیزی در درخواست که شبیه کلید، رمز،
+        ایمیل، نشانی مزرعه یا مسیر فایل باشد، پیش از ارسال پاک می‌شود.</p>
+      <p><b>کجا و تا چه مدت:</b> روی سرور همین سایت، حداکثر ۱۲ ماه، سپس خودکار حذف می‌شود. فقط سازندهٔ بازی آن‌ها را برای بهتر کردن بازی
+        می‌خواند.</p>
+      <p><b>پس گرفتن رضایت:</b> کد نصبتان در تنظیمات › هاروی نمایش داده می‌شود. آن را همراه یک
+        <a href="#fa-request">درخواست حریم خصوصی</a> بفرستید تا همهٔ مواردی که با آن کد به اشتراک گذاشته شده‌اند حذف شوند.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="fa-long">
+    <h2 class="pv-h2" id="fa-long">تا چه مدت</h2>
+    <dl class="pv-times">
+      <div><dt>مزرعه‌ها</dt><dd>مزرعه‌ای که ۷ روز کسی به آن سر نزند، با همهٔ فایل‌ها و نسخه‌های پشتیبانش حذف می‌شود. تا وقتی بازی می‌کنید،
+        می‌ماند. هر وقت بخواهید می‌توانید <a href="#fa-delete">خودتان هم حذفش کنید</a>.</dd></div>
+      <div><dt>ایده‌ها</dt><dd>حداکثر ۱۲ ماه، سپس خودکار حذف می‌شوند. اگر بخواهید، ایدهٔ شما زودتر پاک می‌شود.</dd></div>
+      <div><dt>درخواست‌های حریم خصوصی</dt><dd>۱۲ ماه، به‌عنوان سابقهٔ پاسخ‌گویی، سپس خودکار حذف می‌شوند.</dd></div>
+      <div><dt>کار دستیار</dt><dd>سابقهٔ درخواست: ۳۰ روز. فایل‌های کاری: ۷ روز. تغییرات اعمال‌شده: تا وقتی مزرعه باقی است.</dd></div>
+      <div><dt>درخواست‌های به‌اشتراک‌گذاشته‌شدهٔ دستیار</dt><dd>فقط اگر موافقت کرده باشید: حداکثر ۱۲ ماه، سپس خودکار حذف می‌شوند.
+        کد نصبتان را بفرستید تا موارد مربوط به شما زودتر پاک شوند.</dd></div>
+      <div><dt>گفت‌وگو</dt><dd>فقط در حافظهٔ سرور؛ وقتی مزرعه به خواب برود پاک می‌شود (حدود ده دقیقه پس از خروج هر دوی شما).</dd></div>
+      <div><dt>گزارش‌های سرور</dt><dd>خطوط کوتاهی مثل «مزرعه‌ای ساخته شد» یا یک خطا، برای اینکه بازی را فعال نگه داریم. مزرعه را فقط با یک
+        شناسهٔ کوتاه مشخص می‌کنند، نه نشانی آن، و هیچ کلید یا نشانی IP کاملی ندارند؛ اگر مشکلی پیش بیاید، ممکن است خط گزارش شامل اقدام
+        ناموفق در بازی باشد. Railway، میزبان سایت، این گزارش‌ها را طبق مقررات خودش برای مدت محدودی نگه می‌دارد.</dd></div>
+      <div><dt>دستگاه شما</dt><dd>تا وقتی داده‌ها را پاک کنید، مزرعه را از صفحهٔ آغاز فراموش کنید یا خود مزرعه را حذف کنید.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="fa-ip">
+    <h2 class="pv-h2" id="fa-ip">نشانی IP شما</h2>
+    <p>هر بازدید همراه با نشانی اینترنتی شما (نشانی IP) است. Harness Hollow فقط در حافظهٔ سرور و برای جلوگیری از هرزنامه و سوءاستفاده
+      از آن استفاده می‌کند؛ مثلاً حداکثر ۵ مزرعهٔ تازه در ساعت از یک نشانی و محدودیت‌هایی برای ایده‌ها، دعوت‌ها و اتصال‌ها.
+      این نشانی هرگز در مزرعه، ایده، درخواست حریم خصوصی یا درخواست به‌اشتراک‌گذاشته‌شدهٔ دستیار نوشته نمی‌شود.</p>
+    <p>خطوط گزارش خود ما نشانی کامل ندارند. وقتی اتصالی به‌دلیل سوءاستفاده بسته شود، گزارش فقط بخش شبکهٔ نشانی را نشان می‌دهد
+      (مثل <bdi dir="ltr">203.0.113.0</bdi>). Railway، میزبان سایت، هر درخواست را در گزارش‌های خودش هم ثبت می‌کند:
+      زمان، صفحه، نشانی IP و توضیح مرورگر.</p>
+  </section>
+
+  <section aria-labelledby="fa-who-else">
+    <h2 class="pv-h2" id="fa-who-else">چه کسان دیگری دخیل هستند</h2>
+    <p><strong>Railway</strong> (شرکت Railway Corporation در سان‌فرانسیسکو) میزبان این سایت روی سرورهایش در <strong>ایالات متحده</strong>
+      است. همهٔ مواردی که اینجا توضیح داده‌ایم همان‌جا ذخیره می‌شوند؛ پس هنگام بازی، داده‌هایتان به آمریکا می‌روند.</p>
+    <p>وقتی از دستیار استفاده می‌کنید، سرویس‌دهندهٔ هوش مصنوعی انتخابی شما (OpenAI یا Anthropic) درخواست‌ها را با حساب خودتان دریافت
+      می‌کند؛ همان‌طور که در بخش <a href="#fa-helper">دستیار داخل بازی</a> آمده است. جز این، هیچ‌کس دیگر.
+      نه آمارگیری، نه تبلیغات و نه قلم یا اسکریپتی از سایت‌های دیگر. حتی تعداد ستاره‌های گیت‌هاب در صفحهٔ آغاز را سرور ما،
+      حداکثر ساعتی یک بار، دریافت می‌کند، نه مرورگرتان. لینک‌های گیت‌هاب یا منابع موسیقی شما را به آن سایت‌ها می‌برند که مقررات
+      حریم خصوصی خودشان را دارند.</p>
+  </section>
+
+  <section aria-labelledby="fa-basis">
+    <h2 class="pv-h2" id="fa-basis">مبنای قانونی این کار</h2>
+    <p>آنچه بازی نیاز دارد نگه می‌داریم، چون اجرای امن آن <strong>منفعت مشروع</strong> ما و شماست: مزرعه‌تان ذخیره می‌شود،
+      دو کشاورز می‌توانند با هم بازی کنند و جلوی هرزنامه و سوءاستفاده گرفته می‌شود (GDPR، مادهٔ <bdi dir="ltr">6(1)(f)</bdi>).
+      از هیچ‌چیز برای ساخت نمایهٔ رفتاری شما استفاده نمی‌شود و هیچ تصمیمی دربارهٔ شما به‌صورت ماشینی گرفته نمی‌شود.</p>
+    <p>قسمت راه تماس در جعبهٔ ایده‌ها و فرم درخواست اختیاری است. اگر پرش کنید، <strong>رضایت</strong> می‌دهید که برای پاسخ به شما از آن
+      استفاده کنیم (مادهٔ <bdi dir="ltr">6(1)(a)</bdi>). هر وقت بخواهید می‌توانید با درخواست حریم خصوصی رضایتتان را پس بگیرید؛
+      اگر خالی بگذارید، فقط نمی‌توانیم پاسختان را بدهیم.</p>
+    <p>اشتراک درخواست‌های دستیار با ما هم بر پایهٔ <strong>رضایت</strong> شماست (مادهٔ <bdi dir="ltr">6(1)(a)</bdi>)؛
+      تا خودتان روشنش نکنید خاموش است و هر وقت بخواهید می‌توانید در تنظیمات › هاروی خاموشش کنید.</p>
+  </section>
+
+  <section aria-labelledby="fa-rights">
+    <h2 class="pv-h2" id="fa-rights">حقوق شما</h2>
+    <ul>
+      <li><b>دسترسی:</b> بپرسید چه اطلاعاتی از شما نگه می‌داریم و یک نسخه بگیرید.</li>
+      <li><b>حذف:</b> بخواهید آن را حذف کنیم؛ مزرعه را خودتان هم می‌توانید حذف کنید.</li>
+      <li><b>اعتراض:</b> به شیوهٔ استفاده از اطلاعات اعتراض کنید؛ استفاده را متوقف می‌کنیم، مگر اینکه نگه داشتنش برای امنیت بازی لازم باشد.</li>
+      <li><b>اصلاح:</b> بخواهید اطلاعات نادرست را اصلاح کنیم.</li>
+    </ul>
+    <p>از <a href="#fa-request">فرم درخواست</a> پایین استفاده کنید؛ ظرف یک ماه پاسخ می‌دهیم. حساب کاربری نداریم، پس فقط وقتی خودتان
+      بگویید می‌فهمیم کدام مزرعه متعلق به شماست: نشانی مزرعه (<bdi dir="ltr">/f/…</bdi>) کمک می‌کند، و برای درخواست‌های به‌اشتراک‌گذاشته‌شدهٔ
+      دستیار، کد نصب از تنظیمات › هاروی. هرگز لینک شخصی مزرعه‌تان را با بخش <bdi dir="ltr">#k=</bdi> نفرستید؛ آن کلید شماست.</p>
+    <p>همچنین می‌توانید نزد نهاد حفاظت از داده‌های بلغارستان، کمیسیون حفاظت از داده‌های شخصی
+      (<span lang="bg">КЗЛД</span>، <a href="https://www.cpdp.bg/" rel="noopener">cpdp.bg</a>) یا نهاد مربوط در محل زندگی‌تان شکایت کنید.</p>
+  </section>
+
+  <section aria-labelledby="fa-delete">
+    <h2 class="pv-h2" id="fa-delete">خودتان مزرعه‌تان را حذف کنید</h2>
+    <ol class="pv-steps">
+      <li>مزرعه‌تان را باز کنید و به <b>تنظیمات › مزرعه</b> بروید.</li>
+      <li><b>همین حالا این مزرعه را حذف کن</b> را انتخاب کنید.</li>
+      <li>بخوانید چه چیزهایی پاک می‌شوند و تأیید کنید. «مزرعه‌ام را نگه دار» همیشه راه امنِ برگشت است.</li>
+    </ol>
+    <p>هر کدام از کشاورزهای مزرعه می‌توانند این کار را بکنند. همه‌چیز یک‌جا برای هر دو نفر پاک می‌شود: مزرعه، هر دو کشاورز با تمام
+      پیشرفتشان و همهٔ نسخه‌های پشتیبان. اگر هم‌بازی‌تان در حال بازی باشد، روی صفحه‌اش نوشته می‌شود که مزرعه حذف شده و این دستگاه هم
+      آن را فراموش می‌کند. این کار برگشت‌پذیر نیست.</p>
+    <p>راه ورود به مزرعه‌ای را گم کرده‌اید؟ مزرعه‌ای که ۷ روز کسی به آن سر نزند خودکار حذف می‌شود. اگر هم‌بازی‌تان هنوز آنجا بازی
+      می‌کند یا می‌خواهید زودتر حذف شود، با فرم زیر درخواست بفرستید و نشانی مزرعه را بنویسید. برای فراموش کردن مزرعه فقط در یک
+      دستگاه، در صفحهٔ آغاز روی ✕ کنار آن بزنید.</p>
+  </section>
+
+  <section class="pv-ask" aria-labelledby="fa-request">
+    <h2 class="pv-h2" id="fa-request">برایمان بنویسید</h2>
+    <form class="pv-form" data-lang="fa" novalidate>
+      <fieldset class="pv-kinds">
+        <legend class="pv-label">چه درخواستی دارید؟</legend>
+        <label class="pv-kind"><input type="radio" name="kind" value="idea" required> <span>ایده‌ام را حذف کنید</span></label>
+        <label class="pv-kind"><input type="radio" name="kind" value="farm"> <span>مزرعه‌ای را که دیگر به آن دسترسی ندارم حذف کنید</span></label>
+        <label class="pv-kind"><input type="radio" name="kind" value="copy"> <span>یک نسخه از داده‌هایم می‌خواهم</span></label>
+        <label class="pv-kind"><input type="radio" name="kind" value="other"> <span>چیز دیگری</span></label>
+        <p class="pv-err" data-err="kind" role="alert" hidden></p>
+      </fieldset>
+      <div class="pv-field">
+        <label class="pv-label" for="fa-text">بیشتر توضیح دهید</label>
+        <textarea class="pv-input pv-text" id="fa-text" name="text" rows="5" maxlength="2000" required aria-describedby="fa-text-hint" dir="auto"></textarea>
+        <p class="pv-hint" id="fa-text-hint">کدام ایده یا مزرعه (نشانی مزرعه، هرگز بخش <bdi dir="ltr">#k=</bdi> آن) یا کد نصب مربوط به درخواست‌های به‌اشتراک‌گذاشته‌شدهٔ دستیار، و هر چیزی که کمک کند پیدایش کنیم.</p>
+        <p class="pv-err" data-err="text" role="alert" hidden></p>
+      </div>
+      <div class="pv-field">
+        <label class="pv-label" for="fa-contact">چطور با شما در تماس باشیم؟ <span class="pv-opt">(اختیاری)</span></label>
+        <input class="pv-input" id="fa-contact" name="contact" type="text" maxlength="120" autocomplete="email" inputmode="email" aria-describedby="fa-contact-hint" dir="auto">
+        <p class="pv-hint" id="fa-contact-hint">ایمیل یا نام کاربری، فقط برای پاسخ به همین درخواست. بدون راه تماس نمی‌توانیم پاسخ بدهیم.</p>
+        <p class="pv-err" data-err="contact" role="alert" hidden></p>
+      </div>
+      <div class="pv-trap" aria-hidden="true"><label for="fa-website">این قسمت را خالی بگذارید</label><input id="fa-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="pv-acts"><button class="btn pv-send" type="submit">ارسال درخواستم</button></div>
+      <p class="pv-status" role="status" aria-live="polite"></p>
+    </form>
+    <div class="pv-done" tabindex="-1" hidden>
+      <p class="pv-done-title">ممنونیم!</p>
+      <p>درخواستتان رسید. اگر راه تماسی گذاشته باشید، ظرف یک ماه پاسخ می‌دهیم.</p>
+    </div>
+    <noscript><p class="pv-hint">این فرم به JavaScript نیاز دارد. از گیت‌هاب هم می‌توانید با کراسیمیر در تماس باشید (بخش «چه کسی بازی را اداره می‌کند»).</p></noscript>
+  </section>
+
+  <p class="pv-note">ما حقوق‌دان نیستیم. این صفحه را نوشته‌ایم تا دربارهٔ این بازی کوچک درست و کامل باشد و آن را با کد بازی، که همه
+    می‌توانند بخوانند، هماهنگ نگه می‌داریم. اگر چیزی روشن نیست یا اشتباه است، بگویید تا اصلاحش کنیم.</p>
+</article>
+
 <!-- ================================================ ENGLISH ================================================ -->
-<article class="pv-doc paper" id="en" lang="en" data-lang="en" data-title="Privacy · Harness Hollow" aria-labelledby="en-title">
+<article class="pv-doc paper" id="en" lang="en" dir="ltr" data-lang="en" data-title="Privacy · Harness Hollow" aria-labelledby="en-title">
   <h1 class="pv-h1" id="en-title">Privacy at Harness Hollow</h1>
   <p class="pv-lead">Harness Hollow is a free little farm game for two. It needs very little about you, keeps it only as long as it has to, never
     sells it, and hands it to no one but the company that hosts the site. Here is all of it, in plain words.</p>
@@ -272,7 +534,7 @@
 </article>
 
 <!-- ================================================ БЪЛГАРСКИ ================================================ -->
-<article class="pv-doc paper" id="bg" lang="bg" data-lang="bg" data-title="Поверителност · Harness Hollow" aria-labelledby="bg-title">
+<article class="pv-doc paper" id="bg" lang="bg" dir="ltr" data-lang="bg" data-title="Поверителност · Harness Hollow" aria-labelledby="bg-title">
   <h1 class="pv-h1" id="bg-title">Поверителност в Harness Hollow</h1>
   <p class="pv-lead">Harness Hollow е малка безплатна игра за ферма за двама. Иска съвсем малко за теб, пази го само докато е нужно,
     никога не го продава и не го дава на никого освен на фирмата, която хоства сайта. Ето всичко, с прости думи.</p>
@@ -517,8 +779,8 @@
 
   <footer class="pv-foot">
     <nav class="pv-links" aria-label="Harness Hollow">
-      <a href="/" data-pv="home"><span lang="en">Start page</span><span class="pv-sep" aria-hidden="true"> · </span><span lang="bg">Начална страница</span></a>
-      <a href="https://github.com/KrasimirKralev/harvest-hollow" rel="noopener">Harness Hollow on GitHub</a>
+      <a href="/" data-pv="home"><span lang="fa">صفحهٔ آغاز</span><span class="pv-sep" aria-hidden="true"> · </span><span lang="en">Start page</span><span class="pv-sep" aria-hidden="true"> · </span><span lang="bg">Начална страница</span></a>
+      <a href="https://github.com/KrasimirKralev/harvest-hollow" rel="noopener"><span lang="fa">Harness Hollow در گیت‌هاب</span><span lang="en">Harness Hollow on GitHub</span><span lang="bg">Harness Hollow в GitHub</span></a>
     </nav>
   </footer>
   <script type="module" src="/js/privacy.js"></script>

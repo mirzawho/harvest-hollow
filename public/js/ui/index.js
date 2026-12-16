@@ -85,6 +85,7 @@ import { defOf } from '../../../shared/content/index.js';
 import { SLOT_COLORS } from '../../../shared/content/config.js';
 import { ERR, SOFT, cleanName } from '../../../shared/net/protocol.js';
 import { h, icon, svgIcon, focusables, fmt as fmtNum, fmtDuration, playerVars, ensureStylesheet, touchText, touchPlayer, tabCue } from './dom.js';
+import { revealInRow, inlineKeyStep } from './rtl.js';
 import { createHud, createTips, portraitFace, showPortrait, initialOf } from './hud.js';
 import { portraitSpec, lastPortrait } from '../render/portrait.js';
 import { createToolbar } from './toolbar.js';
@@ -111,7 +112,7 @@ import { createPrivacyUi } from './privacy.js';
 import { bootHarness } from './harness/boot.js';
 import { farm } from '../net/farm.js';
 import { lazyImport, importFailed } from '../net/lazy.js';
-import { t, tn, live, onLang, lang, fmtDuration as fmtDur, name as nameOf, N } from '../i18n/index.js';
+import { t, tn, live, onLang, lang, fmtPct, fmtDuration as fmtDur, name as nameOf, N } from '../i18n/index.js';
 
 export { h, icon, svgIcon, focusables, fmt, fmtShort, fmtDuration, plural, kv, playerVars, playerMark } from './dom.js';
 export { langToggle } from './lang-toggle.js';
@@ -456,8 +457,7 @@ function renderTabs(e) {
     const s = e.tabsEl;
     const b = s.querySelector('[aria-selected="true"]');
     // 34 px clear of the cue's edge
-    if (b && b.offsetLeft + b.offsetWidth > s.scrollLeft + s.clientWidth - 34) s.scrollLeft = b.offsetLeft + b.offsetWidth - s.clientWidth + 34;
-    else if (b && b.offsetLeft < s.scrollLeft + 34) s.scrollLeft = Math.max(0, b.offsetLeft - 34);
+    revealInRow(s, b);
     tabCue(s);
   });
 }
@@ -781,7 +781,7 @@ function onPanelKeys(e) {
   if (te && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.getAttribute?.('role') === 'tab' && te.tabsEl && te.tabsEl.contains(e.target)) {
     const tabs = [...te.tabsEl.querySelectorAll('[role="tab"]:not([disabled])')];
     const i = tabs.indexOf(e.target);
-    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    const next = tabs[(i + inlineKeyStep(e.key, te.tabsEl) + tabs.length) % tabs.length];
     if (next) { e.preventDefault(); setPanelTab(te, next.dataset.tab); }
     return;
   }
@@ -1282,7 +1282,7 @@ export function bootShare({ el, p = null, p0 = null }) {
 function lineAt(share) {
   const pct = $('boot-pct');
   const bar = $('boot-prog');
-  if (pct) pct.textContent = ` ${Math.round(share * 100)}${lang() === 'bg' ? ' %' : '%'}`;
+  if (pct) pct.textContent = ` ${fmtPct(Math.round(share * 100))}`;
   if (bar) bar.style.width = `${(share * 100).toFixed(1)}%`;
 }
 /** The HUD's own pictures (icons, portraits) loaded, or 1.5 s gone: the HUD never comes in as empty circles. */
@@ -1405,7 +1405,7 @@ if (typeof document !== 'undefined') {
     const href = String(mf?.getAttribute('href') ?? '');
     if (!mf || href.startsWith('data:')) return;
     if (href.startsWith('/f/')) mf.setAttribute('href', farmManifestHref(href, l));
-    else mf.setAttribute('href', l === 'bg' ? '/manifest.bg.webmanifest' : '/manifest.webmanifest');
+    else mf.setAttribute('href', l === 'en' ? '/manifest.webmanifest' : `/manifest.${l}.webmanifest`);
   });
   onLang(() => {
     const b = $('boot');

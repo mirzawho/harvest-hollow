@@ -2,7 +2,9 @@
 // (front/gallery.js), the ideas box (front/ideas.js, on the landing page and in the game) and the game's ideas entry and
 // GitHub star card (ui/ideas.js, ui/star-nudge.js). Loaded on its own by i18n/front.js (the landing page loads no game
 // text). The landing page's title and meta description stay in the 'multi' area (multi.ld.*).
+import game from './front-game.js';
 export default {
+  ...game,
   // the one screen: the tagline, Play (the one big button) and how the partner joins (release 1.0 O7); Star us and
   // GitHub are pills in the link row (front.act.starSub is read out after "Star us"; front.act.github is the GitHub
   // pill's spoken name)
@@ -88,7 +90,6 @@ export default {
   'front.ideas.thanks': 'Thank you! 🌻',
   'front.ideas.thanksText': 'Your idea is planted in our seed box. We read every one.',
   'front.ideas.another': 'Send another idea',
-  'front.ideas.github': 'Prefer GitHub? Share it in our Discussions',
   'front.ideas.err.category': 'Pick what your idea is about.',
   'front.ideas.err.short': { one: 'A few more words, please: at least {min} characters ({n} more).', other: 'A few more words, please: at least {min} characters ({n} more).' },
   'front.ideas.err.long': 'That is over {max} characters. Could you make it a little shorter?',
@@ -102,16 +103,4 @@ export default {
   // the GitHub star count (the Star us button)
   'front.star.count': { one: '{n} star', other: '{n} stars' },
 
-  // in the game: the menu entry, Settings, the ideas card, the star card
-  'front.game.suggest': 'Suggest an idea',
-  'front.game.ideasTile': 'Ideas',
-  'front.game.ideasRow': 'Ideas for the game',
-  'front.game.ideasHelp': 'Tell us what you would love to see. We read every one.',
-  'front.game.ideasHelpGithub': 'Opens the ideas board on GitHub.',
-  'front.game.ideasLead': 'What would make your farm even cozier? A crop, an animal, a building, or something that bugged you.',
-  'front.game.starRibbon': 'Enjoying Harness Hollow?',
-  'front.game.starText': 'A ⭐ on GitHub helps other couples find it.',
-  'front.game.starIt': 'Star it',
-  'front.game.later': 'Maybe later',
-  'front.game.never': "Don't ask again",
 };

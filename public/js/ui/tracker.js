@@ -58,7 +58,7 @@ export const journalTabOf = (q) => {
  * page). Pure.
  */
 export const storyArgs = (g) => ({ tab: journalTabOf(g && g.id ? CONTENT.quests.get(g.id) : null), focus: g?.id ?? null });
-import { h, icon, svgIcon, fmtDuration, kv, touchPlayer } from './dom.js';
+import { h, icon, svgIcon, fmt, fmtDuration, kv, touchPlayer } from './dom.js';
 import { softCopy } from './dialogs.js';
 import { nextUnlocks, PHONE_Q } from './hud.js';
 import { TOOL_CONTENT } from './toolbar.js';
@@ -996,7 +996,7 @@ export function createTracker(S) {
       storyGroup._first = first;
       sum.querySelector('.art').replaceChildren(first.icon ? icon(first.icon, { size: 22 }) : svgIcon('letter', 22));
       sum.querySelector('.gt').textContent = first.title;
-      sum.querySelector('.more-n').textContent = storyEls.length > 1 ? `+${storyEls.length - 1}` : '';
+      sum.querySelector('.more-n').textContent = storyEls.length > 1 ? `+${fmt(storyEls.length - 1)}` : '';
       sum.querySelector('.more-n').hidden = storyEls.length < 2;
       sum.querySelector('.slot-tag').textContent = slotLabel('story');
       sum.setAttribute('aria-label', tr('goals.tr.part', { slot: slotLabel('story'), title: story.map((x) => x.title).join(', ') }));

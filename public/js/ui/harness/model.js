@@ -14,7 +14,8 @@
 //   appliedLine(msg, me, names, lang, { level, later }) / undoneLine(msg, me, names)   the toasts every farmer sees
 //   usableAt(thing, level)                the farm can use it now (its unlock at or below the level): "Show me"
 //   prefsKey(scope) / lettersKey(scope) / pausedKey(scope)   this device's helper storage, per farm in multi mode
-//   pickText({ en, bg }, lang)            a two-language text in the language, else English
+//   pickText({ [lang]: text }, lang)      localized text when supplied, else English, then legacy Bulgarian
+//   letterText(letter, field, lang)       a letter's localized title or body with the same fallback
 
 import { chipsAt } from '../../../../shared/mod/examples.js';
 
@@ -68,11 +69,25 @@ export function pillOf(job, me) {
   return { mine, tone: 'work', step, key: `harness.pill.step.${step}` };
 }
 
-/** A two-language text ({ en, bg }) in the language, else English, else ''. Pure. */
+/**
+ * Localized text in the requested language when supplied, else English, then legacy Bulgarian, else ''. Pure.
+ * Generated mods currently require only en/bg by contract: Persian UI does not imply Persian generated content.
+ * Read optional translations (including fa) without adding fields to the mod schema or translating at runtime.
+ */
 export function pickText(v, lang) {
   if (typeof v === 'string') return v;
   if (!v || typeof v !== 'object') return '';
-  return String(v[lang] || v.en || v.bg || '');
+  const base = String(lang ?? '').split('-')[0];
+  return [lang, base, 'en', 'bg'].map((l) => Object.hasOwn(v, l) ? v[l] : null)
+    .find((s) => typeof s === 'string' && s) || '';
+}
+
+/** A letter stores { title, body } under each language, unlike a summary's language-to-string map. Pure. */
+export function letterText(letter, field, lang) {
+  if (!letter || typeof letter !== 'object' || !['title', 'body'].includes(field)) return '';
+  return pickText(Object.fromEntries(Object.entries(letter)
+    .filter(([, v]) => v && typeof v === 'object' && typeof v[field] === 'string')
+    .map(([l, v]) => [l, v[field]])), lang);
 }
 
 export const OPS = Object.freeze(['add', 'change', 'retire', 'revive']);
@@ -301,7 +316,7 @@ const familyOfFile = (file) => /^content\/(crops|trees|recipes|animals|decor)\//
 /**
  * What a failed validation found, in the player's words: one row per distinct (code, thing), at most `max`. `what` is
  * the thing's name from the change list when the file is one of its things, else the name the game knows it by, else
- * (English) the words of its id; in Bulgarian an id is English, so the row says what kind of new thing it is instead
+ * (English) the words of its id; in other languages an id is English, so the row says what kind of new thing it is instead
  * (`whatKey`: 'harness.newThing.<family>', the view says it). '' for the files that are not a thing. Pure.
  */
 export function errorRows(v, changes = [], lang = 'en', max = 5, known = () => null) {

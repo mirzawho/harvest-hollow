@@ -291,7 +291,20 @@ test('the landing page\'s meta description follows the language, like the rest o
   assert.ok(key, `the description is re-labelled with the page: ${meta}`);
   const en = (await import('../public/js/i18n/en/multi.js')).default;
   const bg = (await import('../public/js/i18n/bg/multi.js')).default;
-  assert.equal(en[key], meta.match(/content="([^"]*)"/)[1], 'English stays the description it always was');
+  const fa = (await import('../public/js/i18n/fa/multi.js')).default;
+  assert.equal(fa[key], meta.match(/content="([^"]*)"/)[1], 'the first-paint description is Persian');
+  assert.equal(en[key], 'Harness Hollow: a cozy 3D farm for two, in your browser. Start a farm in one tap and invite a friend to farm with you, live. Free and open source.',
+    'English stays the description it always was');
   assert.match(bg[key], /^Harness Hollow: /, 'the brand in Latin letters');
   assert.doesNotMatch(bg[key].replace(/^Harness Hollow: /, '').replace(/\b3D\b/, ''), /[A-Za-z]/, `Bulgarian: ${bg[key]}`);
+  assert.match(fa[key], /^Harness Hollow: /, 'the Persian description keeps the brand in Latin letters');
+  assert.doesNotMatch(fa[key].replace(/^Harness Hollow: /, ''), /[A-Za-z]/, `Persian: ${fa[key]}`);
+  try {
+    for (const [l, catalog] of [['en', en], ['bg', bg], ['fa', fa]]) {
+      if (l === 'en') I.__setForTest('en'); else await I.__loadForTest(l);
+      const target = { content: '', getAttribute: () => `content:${key}`, setAttribute(attr, value) { this[attr] = value; } };
+      I.applyStatic({ querySelectorAll: (selector) => selector === '[data-i18n-attr]' ? [target] : [] });
+      assert.equal(target.content, catalog[key], `the live description switches to ${l}`);
+    }
+  } finally { I.__setForTest('en'); }
 });

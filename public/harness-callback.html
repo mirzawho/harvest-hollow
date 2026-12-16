@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <!-- The page a sign-in for the in-game helper lands on (server/agent/routes.js: GET /auth/callback for Sign in with
        ChatGPT, and the mock provider's page). The server stamps the outcome on <body> (data-result ok|error,
        data-code one of DENIED EXPIRED BAD_CODE STATE UNAVAILABLE INTERNAL) and sends no-store, no-referrer and a CSP that
-       allows only this page's own inline style and script. Both languages are in the page, like privacy.html: the
-       script shows ?lang=, else the device's choice (localStorage 'hh.lang'), else the browser's; without JavaScript
-       both show. Nothing here reads or keeps the address (it carried a one-time code, already used). -->
+        allows only this page's own inline style and script. All languages are in the page, like privacy.html: the
+        script shows ?lang=, else the device's choice (localStorage 'hh.lang'), else Persian; without JavaScript
+        all show. Nothing here keeps the address (it carried a one-time code, already used). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex">
@@ -17,6 +17,7 @@
       unicode-range: U+0000-00FF, U+2000-206F; }
     @font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url('/assets/fonts/nunito-cyrillic.woff2') format('woff2');
       unicode-range: U+0400-045F; size-adjust: 103%; }
+    @font-face { font-family: 'Vazirmatn'; font-weight: 100 900; font-display: swap; src: url('/assets/fonts/vazirmatn-variable.woff2') format('woff2'); }
     :root { --wood-900: #5A3215; --wood-700: #8A5224; --paper-50: #FFFBEE; --paper-100: #FFF4D6; --paper-edge: #D9B677;
       --leaf-mid: #4C9A3E; --barn-red: #A8382D; }
     * { box-sizing: border-box; }
@@ -40,13 +41,28 @@
     body[data-code="STATE"] .why-STATE, body[data-code="UNAVAILABLE"] .why-UNAVAILABLE, body[data-code="INTERNAL"] .why-INTERNAL,
     body[data-code="USAGE_LIMIT"] .why-UNAVAILABLE, body[data-result="error"][data-code=""] .why-INTERNAL { display: block; }
     html.one-lang .card[hidden] { display: none; }
+    /* The callback's CSP allows inline styles only: keep essential Persian typography here too. */
+    [lang="fa"] { font-family: 'Vazirmatn', Tahoma, Arial, system-ui, sans-serif; line-height: 1.8; }
+    [lang="fa"] h1 { line-height: 1.6; }
   </style>
 </head>
 <body data-result="RESULT" data-code="CODE">
   <main>
     <img src="/assets/art/logo-wide.png" alt="Harness Hollow" width="1400" height="336">
 
-    <section class="card" lang="en" data-lang="en">
+    <section class="card" lang="fa" dir="rtl" data-lang="fa">
+      <div class="mark" aria-hidden="true"><span class="when-ok">✓</span><span class="when-error">!</span></div>
+      <h1><span class="when-ok">وارد شدید</span><span class="when-error">ورود انجام نشد</span></h1>
+      <p class="when-ok">هاروی حالا می‌تواند با اشتراک شما کار کند. می‌توانید این برگه را ببندید و به مزرعه‌تان برگردید.</p>
+      <p class="why why-DENIED">اجازهٔ دسترسی ندادید یا این حساب نمی‌تواند از اشتراکش در اینجا استفاده کند. از داخل بازی دوباره امتحان کنید.</p>
+      <p class="why why-EXPIRED">ورود بیش از حد طول کشید. از داخل بازی دوباره شروع کنید.</p>
+      <p class="why why-BAD_CODE">کد پذیرفته نشد. از داخل بازی دوباره وارد شوید.</p>
+      <p class="why why-STATE">این لینک ورود دیگر معتبر نیست. از داخل بازی دوباره وارد شوید.</p>
+      <p class="why why-UNAVAILABLE">سرویس‌دهنده فعلاً در دسترس نیست. کمی بعد دوباره امتحان کنید.</p>
+      <p class="why why-INTERNAL">مشکلی در سرور مزرعه پیش آمد. از داخل بازی دوباره امتحان کنید.</p>
+    </section>
+
+    <section class="card" lang="en" dir="ltr" data-lang="en">
       <div class="mark" aria-hidden="true"><span class="when-ok">✓</span><span class="when-error">!</span></div>
       <h1><span class="when-ok">You are signed in</span><span class="when-error">The sign-in did not work</span></h1>
       <p class="when-ok">Harvey can work with your plan now. You can close this tab and go back to your farm.</p>
@@ -58,7 +74,7 @@
       <p class="why why-INTERNAL">Something went wrong on the farm's server. Try again from the game.</p>
     </section>
 
-    <section class="card" lang="bg" data-lang="bg">
+    <section class="card" lang="bg" dir="ltr" data-lang="bg">
       <div class="mark" aria-hidden="true"><span class="when-ok">✓</span><span class="when-error">!</span></div>
       <h1><span class="when-ok">Готово, влезе!</span><span class="when-error">Влизането не стана</span></h1>
       <p class="when-ok">Харви вече може да работи с плана ти. Можеш да затвориш този раздел и да се върнеш във фермата.</p>
@@ -71,22 +87,18 @@
     </section>
   </main>
   <script>
-    // one language: ?lang=, then the device's choice, then the browser's (bg* -> Bulgarian), else English
+    // one language: ?lang=, then the device's choice, else Persian (regardless of navigator)
     (function () {
-      var pick = 'en';
+      var pick = 'fa';
       try {
         var asked = new URLSearchParams(location.search).get('lang');
         var stored = null;
         try { stored = localStorage.getItem('hh.lang'); } catch (e) { stored = null; }
-        var langs = navigator.languages || [navigator.language || ''];
-        if (asked === 'en' || asked === 'bg') pick = asked;
-        else if (stored === 'en' || stored === 'bg') pick = stored;
-        else for (var i = 0; i < langs.length; i++) {
-          var b = String(langs[i] || '').toLowerCase().split('-')[0];
-          if (b === 'bg' || b === 'en') { pick = b; break; }
-        }
-      } catch (e) { pick = 'en'; }
+        if (asked === 'en' || asked === 'bg' || asked === 'fa') pick = asked;
+        else if (stored === 'en' || stored === 'bg' || stored === 'fa') pick = stored;
+      } catch (e) { pick = 'fa'; }
       document.documentElement.lang = pick;
+      document.documentElement.dir = pick === 'fa' ? 'rtl' : 'ltr';
       document.documentElement.classList.add('one-lang');
       var cards = document.querySelectorAll('.card');
       for (var j = 0; j < cards.length; j++) cards[j].hidden = cards[j].getAttribute('data-lang') !== pick;

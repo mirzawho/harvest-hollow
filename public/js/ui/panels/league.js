@@ -210,7 +210,7 @@ export const leaguePanel = {
         h('span', h('b', r.p > 0 ? moveText(r.move) : t('league.hist.empty')),
           h('small', r.p > 0 ? t('league.hist.rowPts', { rank: ordinal(r.rank), league: leagueName(Number(r.tier) || 1), pts: fmtPts(r.p) })
             : t('league.hist.row', { rank: ordinal(r.rank), league: leagueName(Number(r.tier) || 1) }))),
-        r.acorns ? h('span.lg-hist-pay', `+${r.acorns}`, icon('acorns', { size: 20, alt: t('league.acornsAlt') })) : null));
+        r.acorns ? h('span.lg-hist-pay', `+${fmt(r.acorns)}`, icon('acorns', { size: 20, alt: t('league.acornsAlt') })) : null));
       return h('section.wk-card.lg-hist', h('h3.pn-h', h('span', t('league.hist.head'))),
         rows.length ? h('ul.lg-hist-list', ...rows) : h('p.wk-muted', t('league.hist.none')));
     }

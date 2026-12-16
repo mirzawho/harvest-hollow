@@ -54,6 +54,7 @@ import { RULES_VERSION } from '../shared/rules/index.js';
 import { PLAYER_SLOTS } from '../shared/content/config.js';
 import FRONT_EN from '../public/js/i18n/en/front.js';
 import FRONT_BG from '../public/js/i18n/bg/front.js';
+import FRONT_FA from '../public/js/i18n/fa/front.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -173,14 +174,14 @@ export function createMultiApp(hh) {
       log.error(`${file} could not be read`, redactArg(err));
       return null;
     }
-    const tag = (file === 'manifest.bg.webmanifest' ? FRONT_BG : FRONT_EN)['front.hero.tag'];
+    const tag = (file === 'manifest.fa.webmanifest' ? FRONT_FA : file === 'manifest.bg.webmanifest' ? FRONT_BG : FRONT_EN)['front.hero.tag'];
     m = { ...m, ...(typeof tag === 'string' && tag ? { description: tag } : {}) };
     baseManifests.set(file, m);
     return m;
   };
   app.get('/f/:id/manifest.webmanifest', (req, res) => {
     if (!ID_RE.test(req.params.id)) return res.status(404).type('text').send('Not found');
-    const baseManifest = hostManifest(req.query.lang === 'bg' ? 'manifest.bg.webmanifest' : 'manifest.webmanifest');
+    const baseManifest = hostManifest(['bg', 'fa'].includes(req.query.lang) ? `manifest.${req.query.lang}.webmanifest` : 'manifest.webmanifest');
     if (!baseManifest) return res.status(404).type('text').send('Not found');
     const at = `/f/${req.params.id}`;
     res.set('Cache-Control', 'public, max-age=3600');
@@ -188,9 +189,9 @@ export function createMultiApp(hh) {
     return res.type('application/manifest+json').send(JSON.stringify({ ...baseManifest, id: at, start_url: at, scope: '/' }));
   });
   // the landing page's own (public/landing.html links /manifest.webmanifest): the same description, its own start
-  app.get(['/manifest.webmanifest', '/manifest.bg.webmanifest'], (req, res, next) => {
+  app.get(['/manifest.webmanifest', '/manifest.bg.webmanifest', '/manifest.fa.webmanifest'], (req, res, next) => {
     // express matches routes ignoring case: only the two names ever reach the disk
-    const m = hostManifest(/bg/i.test(req.path) ? 'manifest.bg.webmanifest' : 'manifest.webmanifest');
+    const m = hostManifest(/fa/i.test(req.path) ? 'manifest.fa.webmanifest' : /bg/i.test(req.path) ? 'manifest.bg.webmanifest' : 'manifest.webmanifest');
     if (!m) return next();
     res.set('Cache-Control', 'no-cache');
     return res.type('application/manifest+json').send(JSON.stringify(m));

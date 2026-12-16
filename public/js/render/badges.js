@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { iconUrl } from './icons.js';
 import { WORLD } from './world-uniforms.js';
 import { retryDelay, onWake } from './models.js';
+import { lang, fmtNum, onLang } from '../i18n/core.js';
 
 const SLOT = 128;
 const GRID = 8;                                  // 8 x 8 slots of 128 px = a 1024 px atlas
@@ -156,13 +157,18 @@ export function createBadges(layer) {
       g.fillStyle = '#E8463A';
       g.beginPath(); g.arc(102, 22, 19, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#FFFFFF';
-      g.font = '700 24px Fredoka, "Baloo 2", system-ui, sans-serif';
+      g.font = lang() === 'fa' ? '700 24px Vazirmatn, sans-serif' : '700 24px Fredoka, "Baloo 2", system-ui, sans-serif';
+      g.direction = lang() === 'fa' ? 'rtl' : 'ltr';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(`${countS}`, 102, 23);
+      g.fillText(fmtNum(Number(countS)), 102, 23);
     }
     g.restore();
     tex.needsUpdate = true;
   }
+
+  const redrawText = () => { for (const [key, i] of slots) drawBubble(i, key); };
+  onLang(redrawText);
+  document.fonts?.ready?.then(redrawText);
 
   function slotFor(icon, style, count) {
     const key = slotKey(icon, style, count);

@@ -112,6 +112,14 @@ in with their own plan (Claude through the unmodified Claude Code binary, or Sig
 Sharing requests with the team is off until a farmer says yes. Contract: `docs/agent-notes/harness-contract.md`;
 integration: `docs/agent-notes/integration-harness.md`.
 
+**2026-12-16, Persian localization and new-device default**: Persian (`fa`) is the default when a device has no
+valid saved language, regardless of browser locale; saved `hh.lang` choices `en`/`bg`/`fa` remain unchanged.
+English stays the source and lazy-catalog fallback. Persian uses native RTL UI only (no world/camera mirroring),
+self-hosted Vazirmatn v33.003 variable WOFF2 (SIL OFL 1.1), Persian numbers and `fa-IR`'s default Persian calendar
+for display only; farm scheduling, economy and saves are unchanged. User text and original brand artwork stay intact.
+Harvey's generated mod schema remains English/Bulgarian; custom content falls back to English unless supplied a
+Persian names overlay. No external localization services. Details: `docs/localization.md`, `docs/localization-fa-glossary.md`.
+
 Harvest Hollow is a FarmVille-2-style co-op farm for two people (up to four) who share one farm and play it together in
 real time on their home LAN. This document is the single source of truth for mechanics, numbers, UX, art and
 milestones. The research behind it is in `docs/research/` (six files); the architecture it assumes is

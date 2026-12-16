@@ -28,6 +28,7 @@ import { barnStatus, statsLine } from './hud.js';
 import * as BEAUTY from '../../../shared/rules/actions/beauty.js';
 import { giftsFor } from '../../../shared/rules/actions/coop.js';
 import { t, tn, onLang } from '../i18n/index.js';
+import { isRTL, layoutInsets } from './rtl.js';
 
 /** The media queries of css/mobile.css (the same strings, so both always agree). */
 export const LAYOUT_Q = Object.freeze({
@@ -79,7 +80,7 @@ export function menuBadge(list, { gift = false } = {}) {
   // 'New' is the panels' badge sentinel, not shown text (renderBadge shows the language's word)
   if (inside.some((p) => p.badgeTone !== 'calm' && p.badge !== 'New')) return { text: '!', tone: 'red' }; // i18n-ok
   if (inside.every((p) => p.badge === 'New')) return { text: 'New', tone: 'new' }; // i18n-ok
-  return { text: String(inside.length), tone: 'calm' };
+  return { text: fmt(inside.length), tone: 'calm' };
 }
 
 const mq = (q) => (typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(q) : null);
@@ -342,11 +343,8 @@ export function createLayout(S) {
       const top = Math.max(0, ...['.hud-tl', '.hud-tr', '.tracker-chip-wrap'].map(rectOf).filter(Boolean).map((b) => b.bottom));
       const bar = rectOf('#toolbar');
       const edge = rectOf('.hud-right');
-      const right = edge ? W - edge.left : 0;
-      if (mode === 'phone-land') return { top: Math.round(top), right: Math.round(right), bottom: 0, left: Math.round(bar ? bar.right : 0) };
       const coach = rectOf('#coach-slot .coach');
-      const bottom = H - Math.min(bar ? bar.top : H, coach ? coach.top : H);
-      return { top: Math.round(top), right: Math.round(right), bottom: Math.round(bottom), left: 0 };
+      return layoutInsets({ mode, width: W, height: H, top, bar, edge, coach, rtl: isRTL(document.documentElement) });
     },
     on(fn) { subs.add(fn); return () => subs.delete(fn); },
   };
@@ -375,6 +373,7 @@ export function createLayout(S) {
     insetsRaf = requestAnimationFrame(() => { insetsRaf = 0; try { syncInsets(); } catch (err) { console.error('layout insets failed', err); } });
   }
   window.addEventListener('resize', queueInsets);
+  onLang(queueInsets);       // direction can move a column without changing its measured size
   subs.add(queueInsets);
   queueInsets();
   return api;

@@ -186,7 +186,7 @@ export function createHarnessUi(S, opts = {}) {
   /** A touch screen: the keyboard comes with the player's tap, never by itself (ux-phone#6). */
   const touch = () => Boolean(win.matchMedia?.('(pointer: coarse)')?.matches);
   /** The privacy note's helper section: this site's page in multi mode, the repo's PRIVACY.md for a self-hosted farm. */
-  const privacyHref = () => (scope.multi ? `${PRIVACY_PATH}#${lang() === 'bg' ? 'bg' : 'en'}-helper` : `${PRIVACY_MD_URL}#the-in-game-helper`);
+  const privacyHref = () => (scope.multi ? `${PRIVACY_PATH}#${['bg', 'fa'].includes(lang()) ? lang() : 'en'}-helper` : `${PRIVACY_MD_URL}#the-in-game-helper`);
   const players = () => store.state?.players ?? {};
   const nameOf = (pid) => (pid && players()[pid] && typeof players()[pid].name === 'string' ? players()[pid].name : null);
   const changed = () => { events.emit('change'); renderDock(); };
@@ -796,6 +796,8 @@ export function createHarnessUi(S, opts = {}) {
     st.busy.start = true;
     st.draft = prompt;
     flash(null);
+    // Request language follows the player, including fa. Generated text still requires only en/bg by contract:
+    // pickText uses optional Persian when supplied, otherwise the existing English/Bulgarian fallback.
     const r = await api.start({ prompt, provider: prov.id, model: prov.id === prefs.provider ? prefs.model : null, lang: lang() });
     st.busy.start = false;
     if (r.ok && r.data?.job) {
@@ -1021,7 +1023,8 @@ export function createHarnessUi(S, opts = {}) {
       if (Number.isInteger(active?.n)) appliedHere.add(active.n);
       // the fallback toast's names, with their families ("Show me" needs to know where each lives)
       const things = (job.result?.changes ?? []).filter((c) => c && (c.op === 'add' || c.op === 'revive') && ['crops', 'trees', 'recipes', 'animals', 'decor'].includes(c.family))
-        .map((c) => ({ id: c.id, en: c.name?.en ?? c.id, bg: c.name?.bg ?? c.name?.en ?? c.id, family: c.family, ...(c.info?.building?.id ? { building: c.info.building.id } : {}),
+        .map((c) => ({ id: c.id, en: c.name?.en ?? c.id, bg: c.name?.bg ?? c.name?.en ?? c.id,
+          ...(typeof c.name?.fa === 'string' ? { fa: c.name.fa } : {}), family: c.family, ...(c.info?.building?.id ? { building: c.info.building.id } : {}),
           ...(Number.isInteger(c.numbers?.unlock) ? { unlock: c.numbers.unlock } : {}) }));
       const n = active?.n ?? job.result?.candidate;
       const usable = things.find((x) => M.usableAt(x, farmCtx().level));
@@ -1350,7 +1353,7 @@ export function createHarnessUi(S, opts = {}) {
       if (!ls.length) return null;
       return h('ul.hx-letters', { 'aria-label': t('harness.letter.waiting') }, ls.map((l) => h('li.hx-letter-row', { dataset: { letter: l.id } },
         h('span.hx-letter-ico', { 'aria-hidden': 'true' }, glyph('letter', 22)),
-        h('span.hx-letter-line', t('harness.letter.waitingRow', { name: letterFrom(l) ?? '', title: M.pickText({ en: l.en?.title, bg: l.bg?.title }, lang()) })),
+        h('span.hx-letter-line', t('harness.letter.waitingRow', { name: letterFrom(l) ?? '', title: M.letterText(l, 'title', lang()) })),
         h('button.btn.btn--paper.btn--small', { type: 'button', dataset: { act: 'readLetter' }, on: { click: () => openLetter(l) } }, t('harness.letter.read')))));
     });
     // the refusal line right under Ask (QA r4 H4-03), then the chips and the can line; a partner's ended wish under them
@@ -1642,7 +1645,7 @@ export function createHarnessUi(S, opts = {}) {
 
   // ---- a letter --------------------------------------------------------------------------------------------------
   ui.panels.register('helper-letter', {
-    title: (args) => M.pickText({ en: args?.letter?.en?.title, bg: args?.letter?.bg?.title }, lang()) || t('harness.panel.title'),
+    title: (args) => M.letterText(args?.letter, 'title', lang()) || t('harness.panel.title'),
     size: 'card',
     mount(body, ctx) {
       body.classList.add('hx-body');

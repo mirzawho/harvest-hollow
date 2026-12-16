@@ -41,12 +41,39 @@ A few rules keep the game working for two players at once:
   `test/purity.test.js` checks this.
 - **Content comes from the economy model.** Prices and timers are generated (`tools/economy-model.mjs`,
   `tools/gen-content.mjs`); change the model, not a single number, and run the simulator checks.
-- **Every word a player reads exists in English and Bulgarian.** New UI text goes into `public/js/i18n/en/` and
-  `public/js/i18n/bg/`; `test/i18n.scan.test.js` fails on a new hard-coded English string.
+- **Ship UI text in English, Bulgarian and Persian.** Add matching keys in `public/js/i18n/en/`,
+  `public/js/i18n/bg/` and `public/js/i18n/fa/`; `test/i18n.scan.test.js` checks for hard-coded English.
+  English is the source/fallback. Read [localization.md](docs/localization.md) and the
+  [Persian glossary](docs/localization-fa-glossary.md) for catalog registration, content overlays and formatting.
 - **Keep pull requests small**: one fix or feature, with a test that fails without it. For a visual change, add a
   before/after screenshot.
 
 Commit messages follow `type: description` in lowercase (`fix: …`, `feat: …`, `docs: …`, `test: …`).
+
+## Localization changes
+
+`public/js/i18n/core.js` owns `LANGUAGES` metadata; `catalogs.js` supplies
+`[area, en, bgLoader, faLoader]` rows. Use `register(area, en, { bg, fa })` and the lazy
+`names`/`text` data overlays rather than changing generated content. Preserve placeholders and English fallback.
+New devices start in Persian, ignoring browser locale; saved `hh.lang` values `en`, `bg` and `fa` must survive.
+
+Persian wording uses native half-spaces and punctuation, singular count nouns with quantities, and locale formatters.
+`fa-IR`'s default Persian calendar is display-only: never change farm scheduling or saved timestamps.
+RTL CSS must be scoped to the UI, not mirror the world, camera or controls. Use the self-hosted Vazirmatn
+v33.003 variable WOFF2 (SIL OFL 1.1); do not add external translation/font services.
+Keep user-authored text and original brand artwork intact. Harvey's AI-generated mod schema remains `en`/`bg`:
+custom content falls back to English unless an explicit `fa` names overlay is supplied.
+
+```sh
+npm start
+npm test
+node tools/i18n-shots.mjs --lang fa --device all
+node tools/e2e-fa.mjs
+```
+
+Browser checks need Chrome (`CHROME=<path>` if needed). Check fresh and saved language choices, switching
+RTL/LTR, mixed-direction player text and phone layouts. Include actual check results and screenshots in the
+pull request; the commands above are not a claim that checks have passed.
 
 ## Where things are
 

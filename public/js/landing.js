@@ -12,7 +12,7 @@
 // the English · Български toggle in the top corner (remembered on this device, i18n/core.js); a Bulgarian page waits
 // for its catalog before it shows (landing.html), and a switch re-says everything, the open sheets included.
 import { createFarmScope, farmsOnDevice, forgetFarm, rememberFarm, startFarm, farmLinkPath, isStandalone } from './net/farm.js';
-import { t, ready, loaded, onLang, applyStatic, retell } from './i18n/front.js';
+import { t, ready, loaded, onLang, lang, fmtShort, applyStatic, retell } from './i18n/front.js';
 import { langToggle } from './ui/lang-toggle.js';
 import { assetUrl } from './net/asset-base.js';
 
@@ -253,12 +253,11 @@ function startVideo() {
 
 let stars = null;
 async function showStars() {
-  const { starCount, shortCount } = await import('./front/stars.js');
+  const { starCount } = await import('./front/stars.js');
   const n = await starCount();
   if (n === null || n < 1) return;               // no number rather than a sad zero or an error
   stars = n;
   const pill = $('ld-star-n');
-  pill.textContent = shortCount(n);
   pill.setAttribute('aria-hidden', 'true');
   // the link's name reads "Star us on GitHub, 1,234 stars" (the pill's "1.2k" is for the eyes)
   pill.after(Object.assign(document.createElement('span'), { className: 'sr-only', id: 'ld-star-sr' }));
@@ -267,6 +266,7 @@ async function showStars() {
 }
 function sayStars() {
   const sr = $('ld-star-sr');
+  if (stars !== null) $('ld-star-n').textContent = fmtShort(stars);
   if (sr && stars !== null) sr.textContent = `, ${t('front.star.count', { n: stars })}`;
 }
 
@@ -277,6 +277,8 @@ function relabel() {
   const again = status.textContent ? retell(status.textContent) : null;
   applyStatic(document);
   document.title = t('multi.ld.title');
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href',
+    lang() === 'en' ? '/manifest.webmanifest' : `/manifest.${lang()}.webmanifest`);
   if (again) status.textContent = again();
   if ($('ld-start').getAttribute('aria-busy') === 'true') $('ld-start-sub').textContent = t('front.start.busy');
   sayStars();

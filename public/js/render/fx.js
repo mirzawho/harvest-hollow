@@ -72,7 +72,7 @@ import { TILE_M, WORLD_TILES } from '../../../shared/content/config.js';
 import { iconUrl } from './icons.js';
 import { loadTexture } from './assets.js';
 import { EASE, createTweener } from './tweens.js';
-import { t, tn, Q, name as cname, ctext, lang } from '../i18n/index.js';
+import { t, tn, Q, fmtNum, name as cname, ctext, lang } from '../i18n/index.js';
 
 // ---------------------------------------------------------------------------------------------------
 // Pure helpers (exported for tests)
@@ -1450,7 +1450,7 @@ export function createFx(layer, overlay, toScreenM, { iconRetryMs = 5000 } = {})
     if (!pos) return;
     f.burst('heart', up(pos, 0.7), { n: 4, colors: ['#FF5A7A', '#FF9FB0'], speed: 0.7, up: 1.6, size: 0.32, grav: -0.06, life: 1.2 });
     f.burst('sparkle', up(pos, 0.4), { n: 6, colors: ['#BFEFFF', '#FFFFFF'], speed: 1, up: 1.4, size: 0.26, life: 0.8 });
-    if (Number.isFinite(ev.n) && Number.isFinite(ev.of)) f.float(up(pos, 1.3), `${ev.step ? ctext('nurseSteps', ev.step, 'name', ev.step) : t('game.fx.care')} ${ev.n}/${ev.of}`, { color: '#FFFFFF', size: 0.95 });
+    if (Number.isFinite(ev.n) && Number.isFinite(ev.of)) f.float(up(pos, 1.3), `${ev.step ? ctext('nurseSteps', ev.step, 'name', ev.step) : t('game.fx.care')} ${fmtNum(ev.n)}/${fmtNum(ev.of)}`, { color: '#FFFFFF', size: 0.95 });
   });
   R.set('nurseDone', (f, ev, pos) => {
     const c = here(pos);

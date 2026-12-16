@@ -962,6 +962,7 @@ try {
     // every toast the page shows, from its first paint, and again after a reload (a build reload: another lane's files
     // changed while the server was down for a restart step; the restarted server then runs other files)
     await page.evaluateOnNewDocument(() => {
+      localStorage.setItem('hh.lang', 'en'); // This baseline suite asserts English copy; Persian has e2e-fa.mjs.
       window.__e2eToasts = [];
       const hook = () => {
         const root = document.getElementById('toasts');

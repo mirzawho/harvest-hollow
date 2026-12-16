@@ -8,7 +8,7 @@ import { EMOTES, MARKS, MSG, LIMITS } from '../../../shared/net/protocol.js';
 import { ACTIONS } from '../../../shared/rules/index.js';
 import { dayOf, goldenHourAllowed } from '../../../shared/rules/coop.js';
 import { giftsFor } from '../../../shared/rules/actions/coop.js';
-import { h, svgIcon, kv, touchPlayer, touchText } from './dom.js';
+import { h, svgIcon, kv, fmt, touchPlayer, touchText } from './dom.js';
 import { t, tn, onLang } from '../i18n/index.js';
 import { lazyImport } from '../net/lazy.js';
 
@@ -293,7 +293,7 @@ export function createSocial(S) {
     const seen = Number(kv.get(seenKey(), 0)) || 0;
     const n = Object.values(notes).filter((x) => x && x.by !== store.pid && x.at > seen).length;
     unreadBadge.hidden = n === 0;
-    unreadBadge.textContent = String(n);
+    unreadBadge.textContent = fmt(n);
     notesBtn.setAttribute('aria-label', n ? tn('social.notes.unread', n) : t('social.notes.label'));
   }
   ui.panels.on('open', (name) => {

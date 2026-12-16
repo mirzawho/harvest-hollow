@@ -21,7 +21,7 @@ import { t, tn, has, fmtPct, fmtDate, list, name, lang as curLang, N } from '../
 import { assetUrl } from '../../net/asset-base.js';
 import { defOf, itemOf } from '../../../../shared/content/index.js';
 import { glyph } from './glyphs.js';
-import { STEPS, stepOf, stepIndex, changeRows, testRows, errorRows, errKey, jobErrLine, pickText, pasteFieldOf, noteRows } from './model.js';
+import { STEPS, stepOf, stepIndex, changeRows, testRows, errorRows, errKey, jobErrLine, pickText, letterText, pasteFieldOf, noteRows } from './model.js';
 
 /** A provider's name as the player reads it (brand names stay as they are). */
 export function providerLabel(id) {
@@ -361,7 +361,7 @@ export function signInFlow(provider, signin, ctx) {
 function pasteForm(provider, field, ctx) {
   const id = `hx-paste-${provider}`;
   const isUrl = field === 'redirect_url';
-  const input = h('input.field.hx-paste', { id, type: isUrl ? 'url' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+  const input = h('input.field.hx-paste', { id, dir: 'ltr', type: isUrl ? 'url' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
     inputmode: isUrl ? 'url' : 'text', dataset: { field } });
   const go = () => {
     const v = String(input.value ?? '').trim();
@@ -547,9 +547,9 @@ export function historyList(history, ctx) {
   return wrap;
 }
 
-/** A letter from the overlay's text.letters ({ id, from, art, en: { title, body }, bg: { … } }). */
+/** A letter from the overlay's text.letters; en/bg are required, other translations are used when supplied. */
 export function letterCard(letter, lang, fromName) {
-  const body = pickText({ en: letter?.en?.body, bg: letter?.bg?.body }, lang);
+  const body = letterText(letter, 'body', lang);
   return h('article.hx-letter', { dataset: { letter: String(letter?.id ?? '') } },
     fromName ? h('p.hx-letter-from', t('harness.letter.from', { name: fromName })) : null,
     ...String(body).split(/\n{2,}/).map((para) => h('p', para)));

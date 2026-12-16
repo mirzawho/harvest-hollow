@@ -124,7 +124,7 @@ export const barnPanel = {
           h('small.pn-surplus-list', listText)),
         // a phone shows the goods as icons only (ux-phone#15: seven lines of words pushed the goods off the screen);
         // the words stay in the row's name and tooltip
-        h('div.pn-surplus-items', { title: listText, role: 'img', 'aria-label': listText }, ...show.map((r) => chip(r.id, { n: r.qty, size: 32 })), p.rows.length > show.length ? h('span.pn-more', `+${p.rows.length - show.length}`) : null),
+        h('div.pn-surplus-items', { title: listText, role: 'img', 'aria-label': listText }, ...show.map((r) => chip(r.id, { n: r.qty, size: 32 })), p.rows.length > show.length ? h('span.pn-more', `+${fmt(p.rows.length - show.length)}`) : null),
         h('span.pn-cost', svgIcon('coin', 20), h('b', `${p.exact ? '' : '~'}${fmt(p.coins)}`)),
         has(I.sellSurplus().type)
           ? kit.button({ label: t('market.barn.surplus'), cls: 'btn--sun', ...lazyI(() => I.sellSurplus()), after: (r) => { if (r && r.ok) offerUndo(p); } })

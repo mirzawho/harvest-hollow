@@ -106,9 +106,9 @@ test('the desktop never draws the phone controls; the page is ready for notches 
   const html = read('index.html');
   assert.match(html, /<meta name="viewport" content="[^"]*viewport-fit=cover/);
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
-  // release 1.0 (release-scope §7.2): only ui-panels' mobile-panels.css and life-feel's feel.css follow mobile.css
-  assert.deepEqual(sheets.slice(-3), ['/css/mobile.css', '/css/mobile-panels.css', '/css/feel.css'],
-    'mobile.css follows every base sheet, then mobile-panels.css, then feel.css');
+  // Base, phone panels and motion retain their order; the scoped RTL overrides must be last.
+  assert.deepEqual(sheets.slice(-4), ['/css/mobile.css', '/css/mobile-panels.css', '/css/feel.css', '/css/rtl.css'],
+    'mobile.css follows every base sheet, then mobile-panels.css, then feel.css, then rtl.css');
   assert.match(read('css/style.css'), /--sab: env\(safe-area-inset-bottom, 0px\)/);
 });
 

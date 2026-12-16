@@ -30,14 +30,14 @@ export const notesPanel = {
     let draft = '';
     const max = COOP.notes.maxChars;
     const area = h('textarea.pn-input.pn-note-input', { maxlength: String(max), rows: '3', placeholder: tr('farm.notes.ph'),
-      'aria-label': tr('farm.notes.write'), on: { input: (e) => { draft = e.target.value; count.textContent = `${fmt(draft.length)}/${max}`; kit.refresh(); } } });
-    const count = h('small.pn-note-count', `0/${max}`);
+      'aria-label': tr('farm.notes.write'), on: { input: (e) => { draft = e.target.value; count.textContent = `${fmt(draft.length)}/${fmt(max)}`; kit.refresh(); } } });
+    const count = h('small.pn-note-count', `${fmt(0)}/${fmt(max)}`);
     const post = kit.button({ label: tr('farm.notes.pin'), glyph: 'ping', cls: 'pn-sm', data: { note: 'post' },
       ...lazy(() => { const t = myTile(ctx); return I.postNote(draft.trim() || ' ', t.x, t.z); }),
       // the reason is said, not hidden: an empty box is the one thing standing between the player and the pin (UI-28)
       gate: () => (draft.trim() ? null : { code: 'EMPTY', hint: { text: tr('farm.notes.first') } }),
       hint: { cap: COOP.notes.maxOpen },
-      after: (r) => { if (r && r.ok) { draft = ''; area.value = ''; count.textContent = `0/${max}`; } } });
+      after: (r) => { if (r && r.ok) { draft = ''; area.value = ''; count.textContent = `${fmt(0)}/${fmt(max)}`; } } });
     const list = h('div.pn-notes');
     body.append(h('div.pn-compose', area, h('div.pn-compose-foot', count, post)), list);
 

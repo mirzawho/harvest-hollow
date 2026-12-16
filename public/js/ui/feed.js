@@ -92,7 +92,7 @@ const animalOfSafe = (id) => { try { return CONTENT_ALL.animalOf(id) ?? null; } 
 /** "a" / "an" before an English name (English-only grammar: Bulgarian has no article). */
 const an = (en) => (/^[aeiou]/i.test(String(en)) ? 'an' : 'a');
 /** Fair points in tenths: "4.5" / "4,5" (always one decimal, as the feed always said). */
-const pts10 = (p) => `${fmtNum(Math.floor((p ?? 0) / 10))}${fmtDec(1.5).charAt(1)}${(p ?? 0) % 10}`;
+const pts10 = (p) => `${fmtNum(Math.floor((p ?? 0) / 10))}${fmtDec(1.5).charAt(1)}${fmtNum((p ?? 0) % 10)}`;
 
 // A feed sentence holds its actor in the catalog ('{actor} harvested {q}'): the line on screen puts the farmer's name
 // span there (tNodes); `text` is the sentence without the actor (every Bulgarian and English line starts with it), for

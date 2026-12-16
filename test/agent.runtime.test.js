@@ -67,6 +67,18 @@ test('a request becomes a ready, validated candidate while the farm keeps playin
   assert.equal(JSON.stringify(ev).includes('mock-signin'), false);
 });
 
+test('a Persian request retains its language through validation without changing the mod schema', async (t) => {
+  const { rt, agent } = await setup();
+  t.after(() => agent.stop());
+  const job = await rt.start(FK, 'p1', { prompt: 'یک خربزهٔ ماه اضافه کن', provider: 'mock', lang: 'fa' });
+  assert.equal(job.lang, 'fa');
+  const ready = await until(rt, ['ready']);
+  assert.equal(ready.lang, 'fa');
+  assert.equal(ready.result.validation.ok, true);
+  assert.equal(typeof ready.result.summary.en, 'string');
+  assert.equal(typeof ready.result.summary.bg, 'string');
+});
+
 test('one job per farm: a second start is 409 BUSY with the current job; only the asker applies', async (t) => {
   const { rt, agent } = await setup({ HH_MOCK_STEP_MS: '30' });
   t.after(() => agent.stop());
