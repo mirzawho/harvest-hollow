@@ -13,7 +13,9 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 - **Impact:** Future assigned tasks can recover context, validate changes and deliver to `cat` under human control;
   no game rules, Harvey runtime, assets, saves or dependencies changed. Issues must be enabled by the owner
   before the Issue-driven loop can operate. Branch protections also require owner action.
-- **Reference:** Owner's bootstrap mission (2026-12-16); `chore/agentic-bootstrap`; delivery commit/PR are in Git/GitHub.
+- **Reference:** Owner's bootstrap mission (2026-12-16); `chore/agentic-bootstrap`;
+  [PR #1](https://github.com/mirzawho/harvest-hollow/pull/1);
+  initial infrastructure commit `29c5b38d678fffac89b557fe20c75682080e2c3c`.
 
 ## Existing customization (already in the frozen baseline)
 
