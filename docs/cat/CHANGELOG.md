@@ -14,7 +14,8 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 - **Impact:** Existing landing/onboarding, invitations, farmer identity, co-op, en/bg/fa/RTL, game rules and saves
   are reused. Conditional official SDK integration adapts viewport/safe areas without a duplicate frontend,
   Telegram authentication, new dependencies or automatic deployment.
-- **Reference:** Explicit owner feature assignment (2026-12-16), `feat/telegram-mini-app`;
+- **Reference:** Explicit owner feature assignment (2026-12-16), `feat/telegram-mini-app`,
+  [draft PR #2](https://github.com/mirzawho/harvest-hollow/pull/2);
   [setup, security, deployment and manual acceptance](telegram.md). No Issue: repository Issues are disabled.
 - **Coverage:** Mocked API/lifecycle/frontend tests and Chrome bridge emulation are distinct from real Telegram
   devices. Real-bot/deployed-HTTPS iOS, Android and Desktop acceptance remains pending; actual test evidence

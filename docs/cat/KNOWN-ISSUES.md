@@ -127,7 +127,8 @@ The minimal CI keeps failures visible; the owner should require its check only a
 
 ## Telegram feature validation (2026-12-16)
 
-Feature branch `feat/telegram-mini-app`, based on `4433180`; pending integration, not a baseline exemption.
+Feature branch `feat/telegram-mini-app`, based on `4433180`;
+[draft PR #2](https://github.com/mirzawho/harvest-hollow/pull/2), pending integration, not a baseline exemption.
 
 - **CAT-012 — Mini App stable-viewport shrink is ineffective (open, delivery blocker).**
   `tools/e2e-telegram.mjs` in local headless Chrome/mobile emulation with the official SDK request mocked,
