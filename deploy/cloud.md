@@ -7,9 +7,14 @@ systemd unit in `deploy/harvest-hollow.service`) is unchanged.
 
 ## The image
 
+The only published image reference is **`ghcr.io/mirzawho/harvest-hollow:latest`**.
+Initial supported platform: **`linux/amd64`** (not ARM64); no multi-platform matrix or separate bot image.
+The existing root Dockerfile is reused without changes.
+
 ```sh
-docker build -t harvest-hollow .
-docker run -p 3000:3000 -v hh-data:/data harvest-hollow      # http://localhost:3000
+docker build --platform linux/amd64 -t ghcr.io/mirzawho/harvest-hollow:latest .
+docker run -p 127.0.0.1:3000:3000 -e HH_TRUST_PROXY=0 \
+  -v hh-data:/data ghcr.io/mirzawho/harvest-hollow:latest    # http://localhost:3000
 ```
 
 - `node:24-slim`, production dependencies only (`npm ci --omit=dev`), only `server/`, `shared/`, `public/` and the
@@ -23,6 +28,171 @@ docker run -p 3000:3000 -v hh-data:/data harvest-hollow      # http://localhost:
   platform at least 10 seconds of stop timeout (measured: 0.3 s with 100 loaded farms on an SSD).
 - **Run exactly one instance.** Farms live in this process's memory and on one volume; two instances would serve
   two different copies of a farm. Scale up (more memory), never out.
+
+## GitHub Actions publication and release gate
+
+`.github/workflows/docker.yml` (**Build and Publish Docker Image**) runs on pushes/merges to `cat` and manual
+`workflow_dispatch` with **cat selected**. The job rejects every other ref, including `main`, feature branches
+and PR refs; there is no PR trigger. Checkout uses the selected event revision, not a moving branch name.
+Official Docker actions and checkout are pinned to verified upstream commit SHAs. Buildx builds `linux/amd64`
+with GitHub Actions layer caching, loads it locally, then a temporary container with a fresh `/data` volume
+must answer `/api/status` with healthy multi-mode JSON and exit zero on SIGTERM within 30 seconds.
+No real Telegram credentials are used. Only that exact validated local image is pushed; no second build.
+
+The workflow has a 30-minute timeout, serialized build/test/push concurrency (no mid-push cancellation), and a
+freshness check against the live `cat` tip. Older queued runs/manual reruns cannot overwrite a newer publication.
+OCI labels identify `https://github.com/mirzawho/harvest-hollow` and the actual source revision; these are **labels,
+not extra tags**. Registry login uses only built-in `GITHUB_TOKEN` with `contents: read` / `packages: write`.
+No PAT, release/version tags, GitHub Releases, deployment jobs or Kubernetes credentials are configured.
+Existing `ci.yml` remains independent and unchanged.
+
+**Publication is deliberately blocked now:** committed `PUBLICATION_CLEARED: "false"` permits build/smoke testing
+but skips registry login and push. The image includes `public/js/telegram-web-app.js` even with the bot disabled.
+[CAT-013](../docs/cat/KNOWN-ISSUES.md#restricted-network-telegram-revision-2026-12-16) and
+[SDK rights/provenance](../docs/cat/telegram-sdk.md) still lack an established redistribution grant.
+Merging Telegram PR #2 did **not** document legal clearance.
+The owner must obtain/confirm permission for the exact vendored SDK and required notices, record evidence in
+the SDK documentation, and approve a PR to `cat` changing this gate to `"true"` before public publication.
+There is intentionally no dispatch input or repository-variable bypass. Do not remove the SDK or infer its
+license to bypass the gate. CAT-012's unresolved viewport validation also remains open; this infrastructure
+does not fix it or establish Telegram device acceptance.
+
+### GHCR visibility and access (manual owner action)
+
+The intended package is **public**, repository-linked to `mirzawho/harvest-hollow`, and anonymously pullable.
+A public GitHub repository does not automatically make its GHCR package public. Inspection on 2026-12-16:
+the authenticated package metadata request returned **404** and the anonymous GHCR pull-token request returned
+**403**. Package existence/linkage/public access could not be established; no successful pull or publication is
+claimed. The release gate must be cleared before first publication.
+
+After clearance/first publication, the owner must check GitHub's package settings: link the package to this
+repository if needed, ensure this repository's Actions have write access (especially for a pre-existing package),
+and explicitly set package visibility to **Public** if not already public. The OCI source label supports linking
+but is not proof of actual settings. These are administrative actions, not performed by this task.
+Do not add a PAT to paper over package access; fix authorized package access first.
+Verify anonymous access on a Docker host using an **empty, temporary Docker configuration directory**:
+
+```sh
+docker --config <empty-temporary-directory> pull ghcr.io/mirzawho/harvest-hollow:latest
+```
+
+Confirm package repository linkage in GitHub as well. If a visibility/access change needs authorization,
+obtain it before changing settings. The Kubernetes template intentionally contains no registry credentials.
+
+## Kubernetes / k3s (manual deployment)
+
+[`k8s.yaml`](../k8s.yaml) is a single editable template: Namespace, 10Gi ReadWriteOnce PVC, one Deployment,
+ClusterIP Service and standard Traefik Ingress. Do not apply until an authorized, publicly pullable image
+exists and the prerequisites below are ready. GitHub Actions never deploys it.
+
+### Prerequisites and customization
+
+- **Linux amd64 node**, Kubernetes supporting `networking.k8s.io/v1` Ingress, a working default StorageClass,
+  and a running **Traefik** controller with IngressClass `traefik` (commonly supplied by k3s, not universal).
+  Node selectors intentionally prevent scheduling this amd64 image on ARM-only k3s nodes.
+- Point your real domain's DNS at the ingress and replace **both** `game.example.com` occurrences (rule and TLS
+  host). Serve the game at `/`, not a rewritten subpath. The Telegram Mini App URL must be that same public
+  **HTTPS origin**, e.g. `https://game.example.com`, with no private farm path/key.
+- For the included annotation, install **cert-manager** and configure a functioning ClusterIssuer named
+  `letsencrypt` with suitable challenge/DNS/network access; or edit the issuer name. Neither is installed here.
+  Alternatively remove the cert-manager annotation and provision `harvest-hollow-tls` yourself in namespace
+  `harvest-hollow` with a valid certificate/key. Do not commit certificate private keys.
+  Configure Traefik's HTTPS entrypoint and HTTP-to-HTTPS redirection at the controller if not already enabled;
+  the standard Ingress TLS block alone is not a universal redirect policy.
+- Traefik supports the existing WebSocket upgrade on the same origin and catch-all `/` route without an
+  extra Service/port or rewrite. Preserve Upgrade headers and long-lived WSS connections through any upstream
+  proxy/load balancer; test them on your actual cluster. No inbound Telegram Bot API/webhook route is needed.
+- `HH_TRUST_PROXY=1` assumes **one trusted reverse-proxy hop** (Traefik). The code takes the corresponding
+  address from the right of `X-Forwarded-For` (`server/ip-limits.js`). Match the actual topology if another proxy
+  is added; configure trusted forwarded headers at Traefik and prevent untrusted direct Pod/Service access.
+  Incorrect trust can defeat per-client limits; direct container access requires `0`.
+- Keep **replicas: 1** and **Recreate**, with no HPA. RWO alone does not prevent two processes on the same node.
+  In-memory authoritative state, shared saves and Telegram Long Polling forbid overlapping instances, including
+  another deployment/host using the same volume or bot token. Recreate updates cause expected downtime and
+  WebSocket disconnects. Do not manually create a replacement while the old process may still be alive.
+- The PVC mounts at `/data`, uses the cluster's default StorageClass, and is never `emptyDir`. Edit `10Gi` before
+  initial apply; set `spec.storageClassName` on the PVC if you need a specific class. Changing a bound claim's
+  class generally requires planned migration; expansion needs a supporting StorageClass.
+  The existing entrypoint briefly starts as root to initialize ownership, then drops to uid 1000 (`node`).
+  Do not force a non-root UID/read-only root filesystem or remove required chown/setpriv capabilities without
+  separately validating volume initialization. Root-squashed storage or restricted Pod admission may require
+  operator-provisioned ownership/approved policy. No privileged container, host network or API token is needed.
+- Requests `250m` CPU / `512Mi` memory and limits `2` CPU / `2Gi` memory are **editable starting suggestions,
+  not benchmarked capacity guarantees**. Size for active farms/players, loaded farms, mods and asset caches.
+  Keep application defaults for unrelated features; never set `HH_DEV=1` in production.
+
+Startup allows about five minutes. Readiness checks HTTP reachability every 10 seconds; liveness tolerates
+about five minutes of consecutive failures to avoid restart storms during slow storage operations.
+All probes use `GET /api/status` on port 3000. **HTTP 200 can contain `ok:false`, degraded farms or save errors**;
+probes do not certify every farm or Telegram polling. Monitor that JSON and sanitized logs separately; do not
+restart away corrupt-save evidence. Termination grace is 30 seconds; verify it fits your real storage/farm load.
+Service port 80 routes to container port 3000; only Traefik should expose it publicly.
+
+### Optional Telegram Secret
+
+The game and bot are **one process/container/Deployment**, not separate services.
+With Telegram disabled, leave the optional `harvest-hollow-telegram` Secret absent and all three
+`TELEGRAM_BOT_*` variables absent. With it enabled, supply **all three** correctly; partial/invalid configuration
+refuses application startup. Never apply a dummy-token Secret.
+
+The trusted custom **Telegram Cat Bot API server** is `https://cr0.ir` (`TELEGRAM_BOT_ENDPOINT`); it receives
+the token and bot traffic and must be trusted by the operator. It is not the game's address.
+`TELEGRAM_BOT_MINI_APP_URL` is instead the public game HTTPS origin matching the Ingress domain.
+The bot uses **outbound Long Polling**; allow egress to that custom API, not an additional inbound endpoint.
+See [Telegram operations/security](../docs/cat/telegram.md) for all configuration and native acceptance limits.
+
+Create the namespace first, then an operator-only Secret using a protected temporary env file **outside Git
+and the Docker build context**. Populate that file with your real values (no committed credentials):
+
+```text
+TELEGRAM_BOT_ENDPOINT=https://cr0.ir
+TELEGRAM_BOT_TOKEN=<operator-supplied-valid-token>
+TELEGRAM_BOT_MINI_APP_URL=https://game.example.com
+```
+
+```sh
+kubectl create namespace harvest-hollow --dry-run=client -o yaml | kubectl apply -f -
+# Create the file with mode 0600; use a secure editor, not a token in shell history.
+kubectl -n harvest-hollow create secret generic harvest-hollow-telegram \
+  --from-env-file=<protected-operator-env-file>
+```
+
+Delete the temporary credential file securely under your operating procedures. Never paste the Secret YAML,
+token or credential-bearing API paths into logs/PRs. To disable Telegram, delete that optional Secret and restart
+the Deployment so the old environment/polling process is removed. Secret updates also require a restart.
+
+### Apply, update and inspect
+
+After editing the domain/TLS/storage and optionally preparing the Secret:
+
+```sh
+kubectl apply -f k8s.yaml
+kubectl -n harvest-hollow rollout status deployment/harvest-hollow
+kubectl -n harvest-hollow logs -f deployment/harvest-hollow
+```
+
+Only the mutable **latest** tag is published. A new push **does not restart an existing Pod** and reapplying an
+unchanged manifest does not update it. After a successful publication, explicitly run:
+
+```sh
+kubectl -n harvest-hollow rollout restart deployment/harvest-hollow
+kubectl -n harvest-hollow rollout status deployment/harvest-hollow
+```
+
+`imagePullPolicy: Always` resolves the current tag when a container starts (layers may be cached).
+Record the running imageID/digest and OCI revision for incident traceability. `latest` is mutable, has no
+versioned rollback history, and `rollout undo` to the same tag is **not** a reliable binary rollback.
+There are no automatic image updaters, Argo CD or CD credentials.
+
+### Backups and data safety
+
+Back up **all of `/data`**, not just the PVC manifest or newest snapshot. Per-farm local backups on that same
+volume are not disaster recovery. Arrange tested, access-controlled off-volume backups/storage snapshots with
+consistent journal/snapshot handling (prefer a clean application stop or storage-consistent snapshot), retention
+and restore drills. Never test restoration against the only production volume.
+Deleting the **namespace or PVC can destroy saved farms**, depending on StorageClass/PV reclaim policy.
+Check that policy, default seven-day inactive-farm retention and backup retention before deployment; resizing
+or reapplying YAML is not a backup. Keep Secrets/TLS recovery separate and protected.
 
 ## Environment
 

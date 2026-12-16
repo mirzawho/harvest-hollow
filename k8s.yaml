@@ -1,0 +1,151 @@
+# Editable Kubernetes/k3s template. See deploy/cloud.md before applying.
+# GHCR publication is currently gated by CAT-013; do not assume the image exists.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: harvest-hollow
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harvest-hollow-data
+  namespace: harvest-hollow
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # Omitted storageClassName uses the cluster default. Customize as needed.
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: harvest-hollow
+  namespace: harvest-hollow
+spec:
+  # In-memory authority, one data volume, one Telegram long poller. Never scale out.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: harvest-hollow
+  template:
+    metadata:
+      labels:
+        app: harvest-hollow
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      containers:
+        - name: harvest-hollow
+          image: ghcr.io/mirzawho/harvest-hollow:latest
+          imagePullPolicy: Always
+          # Keep the image entrypoint: root initializes /data ownership, then
+          # setpriv drops to node. Do not force runAsNonRoot/runAsUser here.
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: HH_MODE
+              value: "multi"
+            - name: HH_HOST
+              value: "0.0.0.0"
+            - name: HH_DATA_DIR
+              value: "/data"
+            - name: PORT
+              value: "3000"
+            - name: HH_LOG
+              value: "json"
+            # One trusted Traefik hop; adjust for the actual proxy topology.
+            - name: HH_TRUST_PROXY
+              value: "1"
+          envFrom:
+            # Absent Secret disables Telegram. When enabled it must contain all
+            # three TELEGRAM_BOT_* values; never add a placeholder token here.
+            - secretRef:
+                name: harvest-hollow-telegram
+                optional: true
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+          # HTTP reachability only: /api/status can return 200 with ok:false.
+          # Monitor the JSON separately instead of restarting on degraded farms.
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: 3000
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: 3000
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: harvest-hollow-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: harvest-hollow
+  namespace: harvest-hollow
+spec:
+  type: ClusterIP
+  selector:
+    app: harvest-hollow
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: harvest-hollow
+  namespace: harvest-hollow
+  annotations:
+    # Requires cert-manager and this ClusterIssuer, or remove for a supplied TLS Secret.
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - game.example.com
+      secretName: harvest-hollow-tls
+  rules:
+    - host: game.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: harvest-hollow
+                port:
+                  number: 80

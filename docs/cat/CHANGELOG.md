@@ -5,6 +5,22 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 
 ## Unreleased / pending integration
 
+### 2026-12-16 — Gated GHCR publication and manual Kubernetes template
+
+- **Category:** Infrastructure / hosting.
+- **Change:** Cat-only, SHA-pinned Docker Actions build/load, temporary HTTP/SIGTERM smoke test, layer cache,
+  serialized publication and stale-revision rejection. Only `ghcr.io/mirzawho/harvest-hollow:latest`, Linux amd64.
+  Registry login/push remain gated off until documented owner clearance of CAT-013 SDK redistribution rights.
+- **Deployment:** Root `k8s.yaml`: one Recreate instance, persistent `/data` PVC, optional three-variable Telegram
+  Secret, conservative probes, ClusterIP and editable Traefik/TLS Ingress. No automatic deployment or extra bot.
+- **Status:** Owner-assigned task on `feat/docker-kubernetes`,
+  [draft PR #3](https://github.com/mirzawho/harvest-hollow/pull/3), pending review/integration. Issues remain disabled;
+  the owner explicitly approved this task's branch/PR without an Issue. No settings changed.
+  CAT-012/CAT-013 remain open; merging prior Telegram PR #2 did not establish release clearance.
+- **Operations:** [Hosting guide](../../deploy/cloud.md) covers package public access, domain/TLS prerequisites,
+  storage/backups, manual `latest` restarts, single-instance limits and editable resource suggestions.
+  Dockerfile, existing CI, gameplay, frontend, localization, persistence and Telegram source are unchanged.
+
 ### 2026-12-16 — Restricted-network Telegram configuration and local SDK
 
 - **Category:** Hosting / Telegram integration revision.
