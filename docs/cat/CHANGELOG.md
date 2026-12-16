@@ -5,6 +5,21 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 
 ## Unreleased / pending integration
 
+### 2026-12-16 — Optional Telegram bot and Mini App launch
+
+- **Category:** Hosting / mobile integration.
+- **Change:** Server-only native-fetch bot with private `/start` and `/play`, Persian welcome and configured
+  HTTPS inline `web_app` launch button. One entry-lifecycle long-polling loop; abortable retries/rate limits,
+  webhook/conflict detection and sanitized diagnostics. Requires multi-farm mode; absent config disables it.
+- **Impact:** Existing landing/onboarding, invitations, farmer identity, co-op, en/bg/fa/RTL, game rules and saves
+  are reused. Conditional official SDK integration adapts viewport/safe areas without a duplicate frontend,
+  Telegram authentication, new dependencies or automatic deployment.
+- **Reference:** Explicit owner feature assignment (2026-12-16), `feat/telegram-mini-app`;
+  [setup, security, deployment and manual acceptance](telegram.md). No Issue: repository Issues are disabled.
+- **Coverage:** Mocked API/lifecycle/frontend tests and Chrome bridge emulation are distinct from real Telegram
+  devices. Real-bot/deployed-HTTPS iOS, Android and Desktop acceptance remains pending; actual test evidence
+  and unresolved baseline failures belong in the feature PR.
+
 ### 2026-12-16 — Repository-based agentic development
 
 - **Category:** Infrastructure / documentation.

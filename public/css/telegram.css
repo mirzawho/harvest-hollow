@@ -1,0 +1,39 @@
+/* Only loaded in a detected Telegram WebView. Reuse mobile safe-area tokens; keep native gestures enabled. */
+html.hh-telegram {
+  --sat: max(env(safe-area-inset-top, 0px), var(--hh-tg-top, 0px));
+  --sar: max(env(safe-area-inset-right, 0px), var(--hh-tg-right, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--hh-tg-bottom, 0px));
+  --sal: max(env(safe-area-inset-left, 0px), var(--hh-tg-left, 0px));
+}
+html.hh-telegram :is(#world, #overlay, #pointers, #hud, #panels, #celebrate, #over-panels, .modal-layer) {
+  height: min(100%, var(--hh-tg-height, 100dvh));
+  bottom: auto;
+}
+/* The existing UI layers use CSS zoom; their CSS height must still describe the visible physical pixels. */
+html.hh-telegram :is(#hud, #panels, #celebrate, .modal-layer) {
+  height: min(100%, calc(var(--hh-tg-height, 100dvh) / var(--ui-scale, 1)));
+}
+/* Fixed children otherwise use the full layout viewport when Telegram/keyboard leaves only part visible. */
+html.hh-telegram #panels > .hh-panel { position: absolute; }
+html.hh-telegram .modal-layer {
+  padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(16px + var(--sab)) calc(8px + var(--sal));
+  overflow-y: auto;
+}
+html.hh-telegram .ld {
+  min-height: var(--hh-tg-height, 100dvh);
+  padding: calc(18px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+}
+html.hh-telegram .ld-lang { top: calc(14px + var(--sat)); right: calc(16px + var(--sar)); }
+html.hh-telegram[dir="rtl"] .ld-lang { right: auto; left: calc(16px + var(--sal)); }
+html.hh-telegram .ld-sheet {
+  max-height: calc(var(--hh-tg-height, 100dvh) - var(--sat) - var(--sab));
+  margin-bottom: max(var(--sab), calc(100dvh - var(--hh-tg-height, 100dvh)));
+}
+html.hh-telegram .ld-sheet-in { padding-bottom: calc(20px + var(--sab)); }
+html.hh-telegram .ld-box-x { top: calc(12px + var(--sat)); }
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) {
+  html.hh-telegram .hud-tl { top: calc(16px + var(--sat)); left: calc(16px + var(--sal)); }
+  html.hh-telegram .hud-tr { top: calc(16px + var(--sat)); right: calc(16px + var(--sar)); }
+  html.hh-telegram .hud-bl { bottom: calc(16px + var(--sab)); }
+  html.hh-telegram .tray-wrap { bottom: var(--sab); }
+}

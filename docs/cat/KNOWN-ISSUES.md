@@ -124,3 +124,35 @@ The simulated Issue #12 walkthrough and requested failure cases are documented i
 Browser co-op/mobile/Persian screenshots, real-rule pacing and human gameplay tests are **not executed** in this
 infrastructure-only change. No claim is made that historical co-op warnings or platform-specific problems are fixed.
 The minimal CI keeps failures visible; the owner should require its check only after confirming a reliable baseline.
+
+## Telegram feature validation (2026-12-16)
+
+Feature branch `feat/telegram-mini-app`, based on `4433180`; pending integration, not a baseline exemption.
+
+- **CAT-012 — Mini App stable-viewport shrink is ineffective (open, delivery blocker).**
+  `tools/e2e-telegram.mjs` in local headless Chrome/mobile emulation with the official SDK request mocked,
+  Node 24.18.0 on macOS: nine checks pass, then
+  `stable Telegram viewport resizes canvas and HUD together` fails. The adapter publishes `430px`, the fixture
+  bridge reports 430, the Telegram class/stylesheet are present and UI scale is 1, but canvas and HUD bounding
+  heights remain 844px. This is a feature validation failure, not a known baseline exception. Three evidence-driven
+  attempts reached the workflow retry limit; further debugging is stopped pending owner direction.
+  Inspect effective canvas/HUD sizing (including existing inline sizing) against `public/css/telegram.css`,
+  then rerun the browser gate before claiming keyboard/viewport acceptance. Unit mocks do not establish layout.
+  Later landscape/invitation/replication/reconnect/device steps were not executed. Real Telegram is untested.
+- Feature-focused API/config/lifecycle/frontend/budget/preload/asset routing plus isolated renderer tests:
+  **64 passed, 0 failed**. The earlier newly introduced preload-order and asset-URL scan failures were corrected,
+  with unchanged assertions/budgets. The isolated `render-world.qa2` timing test passed after failing in the first
+  full run; that observation does not by itself establish the cause of the concurrent full-run failure.
+- First feature full macOS suite: **3,102 tests, 3,075 passed, 13 failed, 14 skipped, 0 cancelled**.
+  Failures included the corrected two integration regressions, the renderer timing assertion above, and existing
+  CAT-001/CAT-003/CAT-004 identifiers (eight PTY-provider tests, the Linux descriptor probe, telemetry path redaction).
+  No unrelated portability/privacy fixes or assertion changes are included.
+- Final feature full macOS rerun, same Node 24.18.0: **3,103 tests, 3,079 passed, 10 failed, 14 skipped,
+  0 cancelled**, 121.188 seconds. Only the existing documented CAT-001/CAT-003/CAT-004 identifiers fail:
+  six `agent.claude.test.js` tests, `agent.e2e.test.js` Claude fake-binary flow, `rel-harvey.firstrun.test.js`
+  H4, `server.qa2.test.js` SV-02 and `telemetry.sender.test.js` privacy payload assertion.
+  Preload, asset routing, renderer timing and all Telegram tests pass in this rerun. This is still a **failed**
+  full suite, not “passed with exceptions”; Linux and physical-device results cannot be inferred from it.
+- Ordinary single-mode `npm run shot` (Telegram/helper/telemetry disabled, isolated fixture data): returned success
+  with zero reported errors and one reviewed screenshot of the existing boot curtain. It is not evidence of
+  completed gameplay or a real Telegram WebView. The localization literal scan and changed-document link checks pass.

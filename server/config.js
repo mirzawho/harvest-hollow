@@ -8,6 +8,7 @@ import { isTimeZone } from '../shared/rules/calendar.js';
 import { STARS_URL } from './stars.js';
 import { agentConfig } from './agent/config.js';
 import { telemetryConfig } from './telemetry/config.js';
+import { telegramConfig } from './telegram/config.js';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -51,8 +52,11 @@ export function loadConfig(env = process.env) {
   if (mode === 'multi' && env.HH_DEV === '1' && env.NODE_ENV === 'production') {
     throw new ConfigError('HH_DEV=1 is refused in multi-farm mode with NODE_ENV=production (dev routes on a public host)');
   }
+  let telegram;
+  try { telegram = telegramConfig(env, mode); } catch (err) { throw new ConfigError(err.message); }
   return {
     mode,                                 // 'single' (default: one farm, the LAN game) or 'multi' (hosted, server/multi.js)
+    telegram,                             // server-only; only main() starts the process-wide bot
     multi: mode === 'multi' ? multiConfig(env) : null,   // the hosting knobs (multiConfig), multi mode only
     port: env.PORT !== undefined && env.PORT !== '' && Number.isInteger(port) && port >= 0 && port < 65536 ? port : 3300,
     host: env.HH_HOST || '0.0.0.0',
