@@ -57,6 +57,14 @@ There is intentionally no dispatch input or repository-variable bypass. Do not r
 license to bypass the gate. CAT-012's unresolved viewport validation also remains open; this infrastructure
 does not fix it or establish Telegram device acceptance.
 
+The [CAT-013 follow-up](../docs/cat/telegram-sdk.md#cat-013-follow-up-official-mit-source-found-current-artifact-not-cleared)
+found Telegram's official MIT-licensed SDK repository, but its inspected SDK differs from the newer vendored
+artifact. The owner selected a blocked evidence-only delivery; the current bytes are not silently relabeled
+or replaced and the gate remains false. [Run 49878517361](https://github.com/mirzawho/harvest-hollow/actions/runs/49878517361)
+successfully built/smoke-tested `cat` but **skipped login and push**, not published.
+After actual clearance and human integration of a gate change, verify the push step and registry digest/source
+revision (and public pull access), not just workflow success; [verification criteria](../docs/cat/telegram-sdk.md#publication-status-and-later-verification).
+
 ### GHCR visibility and access (manual owner action)
 
 The intended package is **public**, repository-linked to `mirzawho/harvest-hollow`, and anonymously pullable.

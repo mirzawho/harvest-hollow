@@ -229,3 +229,27 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
     uid 1000; all Telegram variables absent; local `.env`, Git, saves, tests and deployment files not copied;
     SDK provenance notice retained. SIGTERM stop within 30 seconds exited **0**, no OOM. Fixture container
     and volume removed. No real credentials/providers/player data were used.
+
+## CAT-013 publication follow-up (2026-12-16, pending integration)
+
+- Run [49878517361](https://github.com/mirzawho/harvest-hollow/actions/runs/49878517361) on `cat` `7f80410`:
+  actual hosted Docker build, HTTP/SIGTERM smoke and stale-revision check succeeded; GHCR login and push were
+  skipped because `PUBLICATION_CLEARED` is `"false"`. This is an intentional gate, not a failed registry login.
+- Official `TelegramMessenger/TGMiniAppsJsSDK` commit `e086c60734519ff816c3af5cf95def3edd7d12fc`
+  contains an MIT grant, copyright 2022 Telegram Messenger. Its **56,926-byte** SDK differs from the
+  **127,770-byte** vendored CDN SDK. Direct byte/hash comparison does not connect that grant to the newer
+  artifact; neither is the mismatch alone a finding that redistribution is prohibited.
+  [Immutable primary sources, hashes, license conditions and evidence boundary](telegram-sdk.md#cat-013-follow-up-official-mit-source-found-current-artifact-not-cleared).
+- **CAT-013 remains open.** Owner chose an evidence-only blocked PR; workflow gate and SDK code remain unchanged.
+  Required: attributable permission/license-scope evidence for the current artifact and required notices before
+  a reviewed gate-enabling PR. A separately approved exactly licensed SDK revision is an alternative, not a
+  downgrade authorized by this investigation. Current Telegram documentation/terms refresh timed out.
+- Authenticated GHCR package metadata again returned HTTP 404; no image publication, registry digest match,
+  anonymous pull or Kubernetes deployment is claimed. Post-integration publication verification remains blocked
+  until the clearance/gate change can actually be integrated by a human.
+- Follow-up validation, macOS / Node **24.24.0**: `npm test` **failed** with **3,123 tests, 3,099 passed,
+  10 failed, 14 skipped, 0 cancelled**, 113.841 seconds. Failures match CAT-001/CAT-003/CAT-004 identifiers
+  listed in the prior Docker validation above; no tests or code were changed to hide them.
+  Focused `test/telegram.sdk.test.js`: **4 passed**, no failures/skips/cancellations. Actionlint and unchanged
+  gate/cat-only/single-tag/concurrency/stale/token/SDK-byte invariants passed, as did diff/privacy/local-link checks.
+  Workflow, Kubernetes, Dockerfile, SDK JavaScript, other application source, dependencies and main are unchanged.

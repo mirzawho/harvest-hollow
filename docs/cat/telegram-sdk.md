@@ -39,6 +39,63 @@ No permission is inferred from third-party npm wrappers, mirrors or the licenses
 This remains a delivery blocker, distinct from technical SDK availability. Do not substitute an unofficial
 implementation or change the artifact to disguise provenance.
 
+### CAT-013 follow-up: official MIT source found, current artifact not cleared
+
+Review date: **2026-12-16**. Telegram's own
+[`TelegramMessenger/TGMiniAppsJsSDK`](https://github.com/TelegramMessenger/TGMiniAppsJsSDK) repository
+contains a JavaScript SDK and an **MIT license**, not merely an unofficial wrapper's license.
+The inspected `master` tip was
+[`e086c60734519ff816c3af5cf95def3edd7d12fc`](https://github.com/TelegramMessenger/TGMiniAppsJsSDK/commit/e086c60734519ff816c3af5cf95def3edd7d12fc),
+dated **2024-02-01**, with message **“Updated to Bot API 7.0”**.
+
+Immutable evidence:
+
+- [Official LICENSE at that commit](https://github.com/TelegramMessenger/TGMiniAppsJsSDK/blob/e086c60734519ff816c3af5cf95def3edd7d12fc/LICENSE),
+  copyright **(c) 2022 Telegram Messenger**. It expressly permits copying, publishing, distributing,
+  sublicensing and selling copies of that software, subject to including its copyright and permission notice.
+  The full license, including its warranty disclaimer, must accompany copies covered by it.
+  License blob: `3df2875174cb554d04aff202198d1755f0569c67`; **1,075 bytes**;
+  SHA-256: `1b6cf72927d4a211b66ca409e001dcaa85d29c79d04e4470ff0ced87073d483f`.
+- [Official SDK at the same commit](https://github.com/TelegramMessenger/TGMiniAppsJsSDK/blob/e086c60734519ff816c3af5cf95def3edd7d12fc/telegram-web-app.js):
+  blob `368f7763beec8b70f02ebcc0da748a622597aaac`; **56,926 bytes**;
+  SHA-256: `fd5e505fa90dba9312fdc2fa679f5e340c2f38a7fddbf1db8b53b26b32139159`.
+- Current vendored artifact: **127,770 bytes**;
+  SHA-256: `baa788a6f686f4238db1b82ce8e76470930af7411b18b521ebb95a2c1480a267`.
+  The downloaded GitHub file and local file were compared directly: **not byte-identical**.
+
+**Conclusion:** redistribution of the inspected official GitHub version is expressly permitted under MIT
+with its notices. This does **not** establish that the newer, different CDN artifact currently vendored here
+is covered in full by that grant. A version/hash mismatch alone is not proof redistribution is prohibited;
+the missing evidence is a rights-holder statement/license scope connecting the grant to the current artifact.
+No such connection was established from the inspected repository, README, license or available issue search.
+This project therefore does not assert clearance for those newer bytes or mark CAT-013 resolved.
+New requests to the Telegram Mini App documentation and Bot Developer Terms timed out during this follow-up;
+the earlier terms review above remains historical evidence, not a successfully refreshed review.
+
+The owner explicitly selected **document the evidence and deliver a blocked PR**, keeping the current SDK
+and publication gate unchanged, rather than an unapproved SDK downgrade or inferred legal clearance.
+Next action: obtain an attributable Telegram permission/license statement covering the exact current download
+(identify the canonical URL, download date and SHA-256 above), including self-hosting and distribution in a
+public Docker image, and retain every required notice. Alternatively, using an exactly licensed SDK revision
+requires separately approved compatibility work; it is not a silent replacement in this investigation.
+
+### Publication status and later verification
+
+[Run 49878517361](https://github.com/mirzawho/harvest-hollow/actions/runs/49878517361/job/153707514348)
+on `cat` revision `7f80410174b1e60dc2a48a3ed0fb1a71f2f3492e` was inspected through the Actions API:
+build, HTTP/SIGTERM smoke test and freshness check **succeeded**; GHCR login and publication were **skipped**.
+The workflow's overall success is not a registry publication result or an authentication failure.
+`PUBLICATION_CLEARED: "false"` remains intentional while exact-artifact clearance is unresolved.
+The follow-up authenticated package metadata request returned HTTP **404**; that alone does not distinguish
+absence from inaccessible package metadata and is not evidence of a published or publicly pullable image.
+
+After permission/notices are documented, a reviewed PR may enable the existing gate without changing the
+build/smoke/concurrency/freshness guards or built-in `GITHUB_TOKEN` authentication. Only a human integrates it
+into `cat`; then verify the resulting cat push run's login **and push steps**, the registry's `latest` digest and
+OCI revision against that run's commit, and an anonymous pull if public access is intended. Record the run URL,
+commit and digest as evidence; do not report success based solely on a green workflow or PR merge.
+The only publication reference remains `ghcr.io/mirzawho/harvest-hollow:latest`; no extra tags or manual bypass.
+
 ## Loading and security
 
 `server/static.js` emits `hh-telegram-sdk` metadata on landing/game/privacy pages with a **same-game-origin**

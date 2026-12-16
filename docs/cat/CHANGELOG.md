@@ -5,6 +5,19 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 
 ## Unreleased / pending integration
 
+### 2026-12-16 — CAT-013 publication-gate evidence review (blocked)
+
+- **Category:** Infrastructure / third-party provenance documentation.
+- **Finding:** Confirmed the official Telegram SDK repository's MIT grant at an immutable commit, but its
+  56,926-byte SDK is not the 127,770-byte current vendored artifact. Exact-artifact scope clearance is still
+  unestablished; no claim that redistribution is prohibited merely because the files differ.
+- **Status:** Owner-approved evidence-only blocked follow-up on `docs/ghcr-sdk-clearance` while Issues remain
+  disabled. `PUBLICATION_CLEARED` stays false; no SDK replacement, new tags, authentication changes or publication.
+  The supplied cat workflow run built/smoke-tested successfully but skipped GHCR login/push.
+- **Evidence/next action:** [SDK rights follow-up and publication verification criteria](telegram-sdk.md#cat-013-follow-up-official-mit-source-found-current-artifact-not-cleared).
+  Preserve build/smoke/concurrency/stale protections; require permission/notices, human-reviewed integration,
+  then verified registry push/digest/source revision before claiming publication. Kubernetes and main unchanged.
+
 ### 2026-12-16 — Gated GHCR publication and manual Kubernetes template
 
 - **Category:** Infrastructure / hosting.
