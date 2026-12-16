@@ -184,3 +184,13 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
   (the dynamically loaded script still has SRI). The existing exact-string allowlist classifies only those five
   immutable vendor literals, with a new test restricting that set; no authored UI exception, scanner exclusion,
   SDK modification or weakened assertion/budget. Those guards pass in the final focused run.
+- Final full macOS run on source revision `2231d0b`: **3,123 tests, 3,099 passed, 10 failed, 14 skipped,
+  0 cancelled**, 288.218 seconds. Failures match CAT-001/CAT-003/CAT-004: six Claude PTY provider cases,
+  the Claude fake-binary E2E, first-run H4, SV-02 Linux descriptor probe and telemetry path-redaction assertion.
+  The newly introduced integration mismatches and renderer timing assertion pass in this final run.
+  It is still a failed macOS run, not a pass with exceptions.
+- [CI run 49839648314](https://github.com/mirzawho/harvest-hollow/actions/runs/49839648314) on `2231d0b`:
+  **success**, Ubuntu 24.04 / Node **24.22.3**. Locked install, generated-content check, economy-model check
+  and full `npm test` passed. Full suite: **3,123 tests, 3,109 passed, 0 failed, 14 skipped, 0 cancelled**,
+  134.121 seconds. This establishes this revision's Linux validation, not native-device acceptance,
+  resolution of macOS failures or clearance of CAT-012/CAT-013.
