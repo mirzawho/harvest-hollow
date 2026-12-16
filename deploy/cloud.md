@@ -29,69 +29,112 @@ docker run -p 127.0.0.1:3000:3000 -e HH_TRUST_PROXY=0 \
 - **Run exactly one instance.** Farms live in this process's memory and on one volume; two instances would serve
   two different copies of a farm. Scale up (more memory), never out.
 
-## GitHub Actions publication and release gate
+## GitHub Actions publication
 
 `.github/workflows/docker.yml` (**Build and Publish Docker Image**) runs on pushes/merges to `cat` and manual
 `workflow_dispatch` with **cat selected**. The job rejects every other ref, including `main`, feature branches
 and PR refs; there is no PR trigger. Checkout uses the selected event revision, not a moving branch name.
-Official Docker actions and checkout are pinned to verified upstream commit SHAs. Buildx builds `linux/amd64`
-with GitHub Actions layer caching, loads it locally, then a temporary container with a fresh `/data` volume
-must answer `/api/status` with healthy multi-mode JSON and exit zero on SIGTERM within 30 seconds.
-No real Telegram credentials are used. Only that exact validated local image is pushed; no second build.
-
-The workflow has a 30-minute timeout, serialized build/test/push concurrency (no mid-push cancellation), and a
-freshness check against the live `cat` tip. Older queued runs/manual reruns cannot overwrite a newer publication.
-OCI labels identify `https://github.com/mirzawho/harvest-hollow` and the actual source revision; these are **labels,
-not extra tags**. Registry login uses only built-in `GITHUB_TOKEN` with `contents: read` / `packages: write`.
+The workflow is the owner's supplied standard sequence: checkout → Buildx → GHCR login → **Build and Push**.
+Official actions are pinned to verified commit SHAs. Buildx builds `linux/amd64` with GitHub Actions layer caching
+and `push: true` to the single latest reference. Registry login uses built-in `GITHUB_TOKEN` only, with
+`contents: read` / `packages: write`. Concurrency serializes jobs without cancelling an active push.
+For manual execution select `cat`; avoid rerunning historical runs against the mutable latest tag.
 No PAT, release/version tags, GitHub Releases, deployment jobs or Kubernetes credentials are configured.
 Existing `ci.yml` remains independent and unchanged.
 
-**Publication is deliberately blocked now:** committed `PUBLICATION_CLEARED: "false"` permits build/smoke testing
-but skips registry login and push. The image includes `public/js/telegram-web-app.js` even with the bot disabled.
-[CAT-013](../docs/cat/KNOWN-ISSUES.md#restricted-network-telegram-revision-2026-12-16) and
-[SDK rights/provenance](../docs/cat/telegram-sdk.md) still lack an established redistribution grant.
-Merging Telegram PR #2 did **not** document legal clearance.
-The owner must obtain/confirm permission for the exact vendored SDK and required notices, record evidence in
-the SDK documentation, and approve a PR to `cat` changing this gate to `"true"` before public publication.
-There is intentionally no dispatch input or repository-variable bypass. Do not remove the SDK or infer its
-license to bypass the gate. CAT-012's unresolved viewport validation also remains open; this infrastructure
-does not fix it or establish Telegram device acceptance.
+There is **no publication-clearance flag or custom publication gate**. Login/build/push failures fail the job
+with the official actions' error output. Check the actual **Build and Push** step and its registry digest;
+a skipped step or a green badge alone does not establish publication. The supplied minimal workflow does not
+add custom smoke, stale-tip or post-push verification steps; local container tests and operator pull verification
+are recorded separately.
 
-The [CAT-013 follow-up](../docs/cat/telegram-sdk.md#cat-013-follow-up-official-mit-source-found-current-artifact-not-cleared)
-found Telegram's official MIT-licensed SDK repository, but its inspected SDK differs from the newer vendored
-artifact. The owner selected a blocked evidence-only delivery; the current bytes are not silently relabeled
-or replaced and the gate remains false. [Run 49878517361](https://github.com/mirzawho/harvest-hollow/actions/runs/49878517361)
-successfully built/smoke-tested `cat` but **skipped login and push**, not published.
-After actual clearance and human integration of a gate change, verify the push step and registry digest/source
-revision (and public pull access), not just workflow success; [verification criteria](../docs/cat/telegram-sdk.md#publication-status-and-later-verification).
+The Dockerfile is unchanged. `.dockerignore` excludes `public/js/telegram-web-app.js` **before COPY**, so no layer
+of the new image contains those SDK bytes. Local image/layer tests verify the exclusion.
+Removing the former workflow gate is **not legal clearance**, and a private registry is not a licensing exemption.
+[CAT-013 evidence](../docs/cat/telegram-sdk.md) remains recorded separately; the image ships without that artifact.
+Use the optional local SDK mount below if needed; the application never downloads it at runtime.
+CAT-012 viewport acceptance also remains unresolved and is not changed by this publication fix.
 
 ### GHCR visibility and access (manual owner action)
 
-The intended package is **public**, repository-linked to `mirzawho/harvest-hollow`, and anonymously pullable.
-A public GitHub repository does not automatically make its GHCR package public. Inspection on 2026-12-16:
-the authenticated package metadata request returned **404** and the anonymous GHCR pull-token request returned
-**403**. Package existence/linkage/public access could not be established; no successful pull or publication is
-claimed. The release gate must be cleared before first publication.
+The intended package is **Private**, repository-linked to `mirzawho/harvest-hollow`, for authorized deployment.
+New GHCR packages default to private; this workflow never changes visibility or makes a package public.
+Check package visibility and repository linkage in GitHub after publication. If an existing package is public,
+the owner must correct its settings before running this workflow. Ensure this repository's Actions have write
+access to any pre-existing package.
+If login/push fails, check workflow `packages: write`, package Actions access and organization policies;
+do not add custom registry credentials to CI to bypass missing access.
 
-After clearance/first publication, the owner must check GitHub's package settings: link the package to this
-repository if needed, ensure this repository's Actions have write access (especially for a pre-existing package),
-and explicitly set package visibility to **Public** if not already public. The OCI source label supports linking
-but is not proof of actual settings. These are administrative actions, not performed by this task.
-Do not add a PAT to paper over package access; fix authorized package access first.
-Verify anonymous access on a Docker host using an **empty, temporary Docker configuration directory**:
+Before this fix's integration, package metadata inspection returned HTTP 404; no publication is inferred from
+that response or the older green builds with skipped pushes. Human integration into `cat` is still required.
+After integration, inspect the **actual Build and Push step**, its registry digest and the run's source commit.
+An authorized operator authenticates their Docker client with a read-capable credential using `--password-stdin`,
+not a secret literal in command history, then verifies:
 
 ```sh
-docker --config <empty-temporary-directory> pull ghcr.io/mirzawho/harvest-hollow:latest
+docker pull ghcr.io/mirzawho/harvest-hollow:latest
+docker image inspect ghcr.io/mirzawho/harvest-hollow:latest --format '{{json .RepoDigests}}'
 ```
 
-Confirm package repository linkage in GitHub as well. If a visibility/access change needs authorization,
-obtain it before changing settings. The Kubernetes template intentionally contains no registry credentials.
+Compare the registry digest with the successful cat publication run, not just a green workflow badge.
+Anonymous pulls are not expected. No real credentials or administrative settings are committed here.
 
 ## Kubernetes / k3s (manual deployment)
 
 [`k8s.yaml`](../k8s.yaml) is a single editable template: Namespace, 10Gi ReadWriteOnce PVC, one Deployment,
-ClusterIP Service and standard Traefik Ingress. Do not apply until an authorized, publicly pullable image
+ClusterIP Service and standard Traefik Ingress. Do not apply until an authorized, privately pullable image
 exists and the prerequisites below are ready. GitHub Actions never deploys it.
+
+### Private image pull credentials
+
+The reusable manifest contains no credentials. Prepare a protected Docker config with a credential authorized
+to **read** this private package, then configure the existing Deployment using standard Kubernetes credentials:
+
+```sh
+kubectl -n harvest-hollow create secret generic ghcr-pull \
+  --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson=<protected-docker-config.json>
+kubectl -n harvest-hollow patch deployment harvest-hollow --type=strategic \
+  -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"ghcr-pull"}]}}}}'
+```
+
+Run this after the namespace/Deployment exist; until then the first Pod may report `ImagePullBackOff`.
+Keep the config/Secret out of Git and logs. These are operator commands, not GitHub Actions secrets or CD.
+
+### Optional locally supplied Telegram SDK
+
+The image intentionally contains **no** `/app/public/js/telegram-web-app.js`. Ordinary browser gameplay still
+works; Mini App SDK enhancements require an operator-supplied local file. Obtain applicable rights/notices for
+your own use/distribution; do not assume private hosting or this change clears CAT-013.
+Mount an approved file **before startup** at the normal path, read-only. The existing server discovers it and
+serves it from the game origin with content versioning/SRI; no application flag or runtime download is needed.
+Without that file the existing loader simply leaves the ordinary game running.
+
+For Docker, add a read-only bind mount to the `docker run` command:
+
+```text
+--mount type=bind,source=<absolute-approved-sdk-file>,target=/app/public/js/telegram-web-app.js,readonly
+```
+
+For Kubernetes, use a local operator-managed ConfigMap (the file fits the 1MiB limit) and patch the existing
+Deployment; no second image, service or additional deployment tooling:
+
+```sh
+kubectl -n harvest-hollow create configmap harvest-hollow-telegram-sdk \
+  --from-file=telegram-web-app.js=<approved-local-sdk-file>
+kubectl -n harvest-hollow patch deployment harvest-hollow --type=strategic -p '{
+  "spec":{"template":{"spec":{
+    "volumes":[{"name":"telegram-sdk","configMap":{"name":"harvest-hollow-telegram-sdk"}}],
+    "containers":[{"name":"harvest-hollow","volumeMounts":[{
+      "name":"telegram-sdk","mountPath":"/app/public/js/telegram-web-app.js",
+      "subPath":"telegram-web-app.js","readOnly":true
+    }]}]
+  }}}
+}'
+```
+
+Strategic merge preserves the existing `/data` volume/mount. Check the operator file's checksum/provenance
+before mounting it. A `subPath` mount does not receive live ConfigMap updates; restart after an approved update
+so file bytes, server build identity and SRI are computed together. Never mount over the entire `public/js` tree.
 
 ### Prerequisites and customization
 

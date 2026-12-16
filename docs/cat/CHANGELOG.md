@@ -5,6 +5,19 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 
 ## Unreleased / pending integration
 
+### 2026-12-16 — Publish private SDK-free Docker image
+
+- **Category:** Infrastructure / hosting fix, owner-assigned follow-up on `fix/ghcr-publication`.
+- **Change:** Use the owner's supplied checkout/Buildx/GITHUB_TOKEN login/build-and-push workflow directly:
+  cat-only, Linux amd64, serialized concurrency, layer cache, `push: true`, only
+  `ghcr.io/mirzawho/harvest-hollow:latest`. No clearance flag or custom operational gates.
+- **SDK handling:** Keep Dockerfile and SDK source bytes unchanged; exclude the SDK through `.dockerignore`
+  before COPY, verify exclusion locally, support the existing same-origin/SRI loader through an operator-local
+  read-only file/ConfigMap mount. This is not SDK redistribution clearance or a private-use legal exemption.
+- **Status:** Pending human PR integration into cat and actual registry publication verification. No main,
+  Kubernetes template, game mechanics or application code changes; no new images/tags or deployment automation.
+  Prior gate decisions below are historical, superseded by this explicit owner request. CAT-012/CAT-013 stay open.
+
 ### 2026-12-16 — CAT-013 publication-gate evidence review (blocked)
 
 - **Category:** Infrastructure / third-party provenance documentation.
