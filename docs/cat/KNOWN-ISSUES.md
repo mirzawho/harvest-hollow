@@ -194,3 +194,36 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
   and full `npm test` passed. Full suite: **3,123 tests, 3,109 passed, 0 failed, 14 skipped, 0 cancelled**,
   134.121 seconds. This establishes this revision's Linux validation, not native-device acceptance,
   resolution of macOS failures or clearance of CAT-012/CAT-013.
+
+## Docker publication / Kubernetes template (2026-12-16, pending integration)
+
+- Latest `cat` inspected at `6a67955`: Telegram PR #2 was merged, but CAT-012 and CAT-013 remain documented
+  and unresolved. Merge is not proof of viewport acceptance or SDK redistribution permission.
+- The new Docker workflow builds/tests but **does not log in or push** while committed
+  `PUBLICATION_CLEARED` is `"false"`. CAT-013 applies even when Telegram is disabled because `COPY public`
+  includes the SDK. Required owner permission/evidence/notices and reviewed gate change:
+  [publication gate](../../deploy/cloud.md#github-actions-publication-and-release-gate).
+- GHCR inspection: authenticated package metadata returned HTTP 404; anonymous pull-token request returned
+  HTTP 403. Package existence/repository linkage/public access are not established. No image publication,
+  successful anonymous pull or real-cluster deployment is claimed. Visibility/access changes require owner
+  administrative authorization; [manual checks](../../deploy/cloud.md#ghcr-visibility-and-access-manual-owner-action).
+- The Kubernetes template is not cluster acceptance: default storage, amd64 scheduling, Traefik, cert-manager
+  or operator-provided TLS, DNS, trusted proxy topology and real WSS/Telegram connectivity require operator
+  verification. Probes inspect HTTP status, not per-farm JSON health or polling-loop health.
+- Task validation on macOS, Node **24.24.0**, unchanged application source from `6a67955`:
+  - `npm test`: **3,123 tests, 3,099 passed, 10 failed, 14 skipped, 0 cancelled**, 115.590 seconds.
+    Failed identifiers match documented CAT-001/CAT-003/CAT-004: six Claude PTY cases in
+    `agent.claude.test.js`, Claude fake-binary `agent.e2e.test.js`, first-run H4, SV-02 and telemetry `no path`.
+    This is still a failed full run, not a passed baseline. No tests/assertions/budgets changed.
+  - `node --test test/server.multi.test.js test/telegram.test.js test/telegram.sdk.test.js test/config.test.js`:
+    **79 passed, 0 failed/skipped/cancelled**.
+  - Actionlint **1.7.11** passed (`-shellcheck=`; ShellCheck unavailable); kubeconform **0.7.0** strict
+    Kubernetes **1.31.0** schemas: **5 valid, 0 invalid/errors/skipped**. YAML parsing plus explicit
+    cat-only/gate/single-tag and namespace/selector/port/PVC/probe/Secret/Ingress invariants passed.
+  - Local Docker build of the unchanged root Dockerfile passed with the exact image reference; image inspection
+    confirmed **linux/amd64**. Local Buildx was unavailable, so the build used `DOCKER_BUILDKIT=0`; this does
+    not claim GitHub Buildx/cache execution. Official action pins were verified against upstream refs/commits.
+  - Temporary container/fresh volume: HTTP 200 with `ok:true`, multi mode and dev off; `/data` uid 1000 and PID 1
+    uid 1000; all Telegram variables absent; local `.env`, Git, saves, tests and deployment files not copied;
+    SDK provenance notice retained. SIGTERM stop within 30 seconds exited **0**, no OOM. Fixture container
+    and volume removed. No real credentials/providers/player data were used.

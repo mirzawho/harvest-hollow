@@ -1,0 +1,123 @@
+name: Build and Publish Docker Image
+
+on:
+  push:
+    branches: [cat]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# Serialize the entire build/test/push sequence. The freshness check also rejects
+# old manual reruns: concurrency alone does not guarantee queue ordering.
+concurrency:
+  group: docker-publish-cat
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/mirzawho/harvest-hollow:latest
+  # CAT-013: the image includes the vendored Telegram SDK. Change only in an
+  # owner-reviewed PR after documented redistribution permission/notices clearance.
+  PUBLICATION_CLEARED: "false"
+
+jobs:
+  build-and-publish:
+    if: >-
+      github.repository == 'mirzawho/harvest-hollow' &&
+      github.ref == 'refs/heads/cat' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out selected cat revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build and load image without publishing
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/mirzawho/harvest-hollow
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=harvest-hollow-amd64
+          cache-to: type=gha,mode=max,scope=harvest-hollow-amd64
+
+      - name: Smoke test HTTP startup and graceful shutdown
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker volume create hh-smoke-data >/dev/null
+          docker run --detach --name hh-smoke \
+            --publish 127.0.0.1:3000:3000 \
+            --mount type=volume,source=hh-smoke-data,target=/data \
+            --env HH_STARS_URL=off --env HH_HELPER=off --env HH_TELEMETRY=off \
+            "$IMAGE" >/dev/null
+          ready=false
+          for attempt in {1..60}; do
+            if curl --fail --silent --max-time 5 http://127.0.0.1:3000/api/status > status.json; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          # A fresh fixture must be healthy; Kubernetes HTTP probes deliberately
+          # do not treat a degraded farm's JSON body as grounds for a restart.
+          node -e '
+            const s = require("./status.json");
+            if (s.ok !== true || s.mode !== "multi" || s.dev !== false) process.exit(1);
+          '
+          docker stop --time 30 hh-smoke >/dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' hh-smoke)" = 0
+          test "$(docker inspect --format '{{.State.OOMKilled}}' hh-smoke)" = false
+
+      - name: Clean up temporary container and data
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force hh-smoke >/dev/null 2>&1 || true
+          docker volume rm hh-smoke-data >/dev/null 2>&1 || true
+          rm -f status.json
+
+      - name: Reject stale cat revisions
+        id: freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          current="$(git ls-remote --exit-code origin refs/heads/cat | cut -f1)"
+          if [ "$current" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not publishing: this revision is no longer the cat tip."
+          fi
+
+      - name: Explain publication gate
+        if: env.PUBLICATION_CLEARED != 'true'
+        run: |
+          echo "::notice::GHCR publication blocked by CAT-013 SDK redistribution clearance."
+          echo "Build/smoke test only. Owner clearance and a reviewed gate change are required; see deploy/cloud.md." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log in to GHCR
+        if: env.PUBLICATION_CLEARED == 'true' && steps.freshness.outputs.current == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the exact smoke-tested image
+        if: env.PUBLICATION_CLEARED == 'true' && steps.freshness.outputs.current == 'true'
+        run: docker push "$IMAGE"

@@ -48,7 +48,7 @@ content-versioned static assets.
 | `shared/mod/`, `server/mods/`, `server/agent/`, `server/harness/`, `server/telemetry/` | Existing Harvey data-mod validation/runtime/providers/opt-in sharing; **not** development-agent infrastructure |
 | `tools/` | Economy model/generator/simulators, asset tools, browser gates and performance/screenshot tools |
 | `test/` | Node unit/integration/invariant/regression tests, fixtures and isolated server helpers |
-| `deploy/`, `Dockerfile` | Historical deployment instructions; deployment needs separate owner authorization |
+| `deploy/`, `Dockerfile`, `k8s.yaml` | Hosting guide, existing image and editable single-instance Kubernetes/Traefik template; manual deployment only |
 
 ## Authority and synchronization
 
@@ -147,6 +147,10 @@ npm run shot
 Browser tools require separately installed Chrome and often `CHROME`; they create their own fixture server.
 See [game-testing](../../.agents/skills/game-testing/SKILL.md) for port/output/isolation prerequisites and test selection.
 CI uses Linux Node 24, locked dependencies, economy checks and the full Node suite, with no deployment/secrets.
+The separate cat-only Docker workflow builds/smoke-tests `linux/amd64` and is configured to publish only
+`ghcr.io/mirzawho/harvest-hollow:latest` after owner-reviewed SDK redistribution clearance (CAT-013).
+Publication is currently gated off, not evidence of an available public package. GHCR visibility/access,
+manual rollout/restart, PVC/backup and Telegram Secret prerequisites are in [cloud hosting](../../deploy/cloud.md).
 
 ## Security-sensitive surfaces
 
