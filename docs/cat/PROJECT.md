@@ -36,7 +36,8 @@ content-versioned static assets.
 | `shared/rules/` | Pure action registry/runner (`index.js`), `Tx`, state validation, economy, RNG, calendar, progress, system actions |
 | `shared/net/` | Message schemas, IDs, clock estimation, interpolation and network constants |
 | `server/index.js`, `app.js` | Startup, farm loading, lifecycle and HTTP/WebSocket wiring |
-| `server/telegram/`, `public/js/telegram.js`, `public/css/telegram.css` | Optional entry-only bot polling and existing-frontend Mini App shell; feature branch pending integration, see [Telegram](telegram.md) |
+| `server/telegram/`, `public/js/telegram.js`, `public/css/telegram.css` | Optional entry-only bot polling through a configured trusted HTTPS Bot API and independent Mini App launch URL; feature branch pending integration, see [Telegram](telegram.md) |
+| `public/js/telegram-web-app.js` | Unmodified official SDK, self-hosted with content versioning/SRI; no runtime Telegram/CDN download; [provenance and unresolved redistribution clearance](telegram-sdk.md) |
 | `server/engine.js` | Ordered authoritative actions, journaling, versioned deltas, deduplication and replay |
 | `server/sessions.js`, `router.js`, `presence.js`, `together.js`, `outbox.js` | Authentication/session dispatch, cosmetic presence and co-op observations, transport batching |
 | `server/persist.js`, `migrations.js`, `scheduler.js` | Save durability/recovery, schema/backfill and due system actions/snapshots |

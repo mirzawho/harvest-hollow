@@ -6,7 +6,7 @@ const WELCOME = '🌱 به مزرعه خوش آمدید!\n\n'
   + 'مزرعه خودت را بساز، محصولات کشاورزی پرورش بده، حیوانات نگهداری کن و همراه دوستانت بازی کن.\n\n'
   + 'برای ورود به بازی، روی دکمه زیر بزن.';
 
-export function playMessage(update, endpoint, username) {
+export function playMessage(update, miniAppUrl, username) {
   const m = update?.message;
   if (m?.chat?.type !== 'private' || !Number.isSafeInteger(m.chat.id) || m.from?.is_bot
     || typeof m.text !== 'string') return null;
@@ -14,7 +14,7 @@ export function playMessage(update, endpoint, username) {
   if (!command || (command[2] && command[2].toLowerCase() !== username?.toLowerCase())) return null;
   // Everything after the command is deliberately ignored, including arbitrary /start parameters.
   return { chat_id: m.chat.id, text: WELCOME,
-    reply_markup: { inline_keyboard: [[{ text: '🎮 شروع بازی', web_app: { url: endpoint } }]] } };
+    reply_markup: { inline_keyboard: [[{ text: '🎮 شروع بازی', web_app: { url: miniAppUrl } }]] } };
 }
 
 let active = null;
@@ -27,7 +27,7 @@ export function startTelegram(config, { log = console, fetchImpl, sleep = delay 
   if (active) return active;
   const controller = new AbortController();
   const { signal } = controller;
-  const call = telegramClient(config.token, { fetchImpl });
+  const call = telegramClient(config, { fetchImpl });
   // A long retry_after is honored in full, but no timer ever exceeds 60 s; every wait is abortable.
   const wait = async (ms) => {
     while (ms > 0 && !signal.aborted) {
@@ -80,7 +80,7 @@ export function startTelegram(config, { log = console, fetchImpl, sleep = delay 
         if (signal.aborted) return;
         const id = update?.update_id;
         if (!Number.isSafeInteger(id) || id < offset || id < 0 || id >= Number.MAX_SAFE_INTEGER) continue;
-        const payload = playMessage(update, config.endpoint, me.username);
+        const payload = playMessage(update, config.miniAppUrl, me.username);
         if (payload) await retry('sendMessage', payload, true);
         if (signal.aborted) return;
         offset = id + 1;

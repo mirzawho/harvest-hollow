@@ -20,6 +20,8 @@ function browser({ hash = '', app, stored, storageThrows = false } = {}) {
     },
     head: { appendChild: (n) => nodes.push(n) },
     createElement: (tagName) => ({ tagName }),
+    querySelector: (selector) => selector === 'meta[name="hh-telegram-sdk"]'
+      ? { content: '/js/telegram-web-app.js?v=fixture', getAttribute: () => 'sha256-fixture' } : null,
     addEventListener: (n, fn) => { events[n] = fn; },
   };
   const window = {
@@ -48,10 +50,12 @@ test('ordinary browsers do not request Telegram SDK/CSS, change layout or requir
   assert.deepEqual(b.properties, {});
 });
 
-test('launch marker conditionally requests the official asynchronous SDK without referrer', () => {
+test('launch marker conditionally requests only the pinned local asynchronous SDK without referrer', () => {
   const b = browser({ hash: '#tgWebAppPlatform=ios&tgWebAppVersion=8.0' });
   const sdk = b.nodes[0];
-  assert.equal(sdk.src, 'https://telegram.org/js/telegram-web-app.js');
+  assert.equal(sdk.src, '/js/telegram-web-app.js?v=fixture');
+  assert.equal(sdk.integrity, 'sha256-fixture');
+  assert.equal(sdk.crossOrigin, 'anonymous');
   assert.equal(sdk.async, true);
   assert.equal(sdk.referrerPolicy, 'no-referrer');
   assert.doesNotThrow(() => sdk.onerror());
@@ -111,6 +115,18 @@ test('session navigation reloads SDK without a launch hash, and ready waits for 
   assert.equal(ready, false);
   b.events.DOMContentLoaded();
   assert.equal(ready, true);
+});
+
+test('initialization waits for local SDK execution; no external fallback on load failure', () => {
+  const b = browser({ hash: '#tgWebAppPlatform=ios' });
+  const calls = [];
+  assert.equal(b.classes.size, 0);
+  b.nodes[0].onerror();
+  assert.equal(b.nodes.length, 1);
+  b.window.Telegram = { WebApp: { platform: 'ios', expand: () => calls.push('expand'), ready: () => calls.push('ready') } };
+  b.nodes[0].onload();
+  assert.deepEqual(calls, ['expand', 'ready']);
+  assert.equal(b.nodes.length, 2); // SDK + scoped stylesheet, never another SDK origin
 });
 
 test('all existing entry pages version the deferred shell script; hosted assets retain integrity', () => {

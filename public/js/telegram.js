@@ -56,9 +56,13 @@ import { assetUrl, assetIntegrity } from './net/asset-base.js';
   };
   if (supported(win.Telegram?.WebApp)) whenReady();
   else {
+    const meta = doc.querySelector('meta[name="hh-telegram-sdk"]');
+    if (!meta) return; // unrendered page: the ordinary game still boots, never use an external fallback
     const sdk = doc.createElement('script');
-    sdk.src = 'https://telegram.org/js/telegram-web-app.js';
+    sdk.src = meta.content; // same-origin, content-versioned vendored SDK from server/static.js
+    sdk.integrity = meta.getAttribute('data-sha256');
     sdk.async = true;
+    sdk.crossOrigin = 'anonymous';
     sdk.referrerPolicy = 'no-referrer'; // invite query parameters must not leave this origin
     sdk.onload = whenReady;
     sdk.onerror = () => {}; // blocked/offline SDK must never prevent ordinary game startup

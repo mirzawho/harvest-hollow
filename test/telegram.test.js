@@ -10,7 +10,8 @@ import { startTelegram, playMessage } from '../server/telegram/index.js';
 import { tmpDataDir } from './helpers.js';
 
 const TOKEN = '123456:fixture_token_not_a_real_bot_12345';
-const ENV = { HH_MODE: 'multi', TELEGRAM_ENDPOINT: 'https://farm.example', TELEGRAM_BOT_TOKEN: TOKEN };
+const ENV = { HH_MODE: 'multi', TELEGRAM_BOT_ENDPOINT: 'https://bot-api.example/proxy/v1///',
+  TELEGRAM_BOT_MINI_APP_URL: 'https://farm.example', TELEGRAM_BOT_TOKEN: TOKEN };
 const CFG = telegramConfig(ENV);
 const update = (text = '/start', id = 7, type = 'private') =>
   ({ update_id: id, message: { chat: { type, id: 42 }, from: { is_bot: false }, text } });
@@ -30,6 +31,8 @@ function harness(handler, options = {}) {
     log: Object.fromEntries(['info', 'warn', 'error'].map((k) => [k, (...a) => logs.push(a)])),
     sleep: async () => {},
     fetchImpl: async (url, opts) => {
+      assert.ok(url.startsWith('https://bot-api.example/proxy/v1/bot'), 'every method uses the custom base path');
+      assert.ok(!url.includes('api.telegram.org'), 'no direct official API request');
       const method = url.split('/').at(-1);
       const body = JSON.parse(opts.body);
       calls.push({ method, body });
@@ -45,16 +48,17 @@ function harness(handler, options = {}) {
   return { bot, calls, logs, polling: polling.promise };
 }
 
-test('Telegram disabled: both absent/empty; normal single and multi configs survive', () => {
+test('Telegram disabled: all absent/empty; normal single and multi configs survive', () => {
   assert.equal(loadConfig({}).telegram, null);
   assert.equal(loadConfig({ HH_MODE: 'multi' }).telegram, null);
-  assert.equal(telegramConfig({ TELEGRAM_ENDPOINT: '', TELEGRAM_BOT_TOKEN: '' }), null);
+  assert.equal(telegramConfig({ TELEGRAM_BOT_ENDPOINT: '', TELEGRAM_BOT_TOKEN: '', TELEGRAM_BOT_MINI_APP_URL: '' }), null);
   assert.equal(startTelegram(null), null);
 });
 
-test('valid Telegram config uses configured HTTPS origin and hides token from incidental inspection', () => {
-  const cfg = loadConfig({ ...ENV, TELEGRAM_ENDPOINT: 'https://other.example:8443/' }).telegram;
-  assert.equal(cfg.endpoint, 'https://other.example:8443');
+test('valid config separates API base path from game origin and hides token from incidental inspection', () => {
+  const cfg = loadConfig({ ...ENV, TELEGRAM_BOT_MINI_APP_URL: 'https://other.example:8443/' }).telegram;
+  assert.equal(cfg.endpoint, 'https://bot-api.example/proxy/v1');
+  assert.equal(cfg.miniAppUrl, 'https://other.example:8443');
   assert.equal(cfg.token, TOKEN);
   assert.ok(!JSON.stringify(cfg).includes(TOKEN));
   assert.ok(!inspect(cfg).includes(TOKEN));
@@ -62,14 +66,22 @@ test('valid Telegram config uses configured HTTPS origin and hides token from in
 
 for (const [name, env] of [
   ['missing token', { ...ENV, TELEGRAM_BOT_TOKEN: '' }],
-  ['missing endpoint', { ...ENV, TELEGRAM_ENDPOINT: '' }],
+  ['missing endpoint', { ...ENV, TELEGRAM_BOT_ENDPOINT: '' }],
+  ['missing game URL', { ...ENV, TELEGRAM_BOT_MINI_APP_URL: '' }],
+  ['token only', { HH_MODE: 'multi', TELEGRAM_BOT_TOKEN: TOKEN }],
+  ['API endpoint only', { HH_MODE: 'multi', TELEGRAM_BOT_ENDPOINT: ENV.TELEGRAM_BOT_ENDPOINT }],
+  ['game URL only', { HH_MODE: 'multi', TELEGRAM_BOT_MINI_APP_URL: ENV.TELEGRAM_BOT_MINI_APP_URL }],
   ['private single mode', { ...ENV, HH_MODE: 'single' }],
   ['invalid token', { ...ENV, TELEGRAM_BOT_TOKEN: 'bad-token' }],
   ...['not a URL', 'http://farm.example', 'ftp://farm.example', '//farm.example', 'https:////farm.example',
     'https://farm.example\\@other.example', `https://${TOKEN}@farm.example`, 'https://farm.example/f/private',
     'https://farm.example?join=private', 'https://farm.example/#k=private', 'https://farm.example/?',
     'https://farm.example/#', 'https://farm.example/\n', 'https://farm.example:99999', 'https://@farm.example']
-    .map((endpoint, i) => [`invalid endpoint ${i}`, { ...ENV, TELEGRAM_ENDPOINT: endpoint }]),
+    .map((miniAppUrl, i) => [`invalid game URL ${i}`, { ...ENV, TELEGRAM_BOT_MINI_APP_URL: miniAppUrl }]),
+  ...['http://bot-api.example', 'https:////bot-api.example', `https://${TOKEN}@bot-api.example/api`,
+    'https://@bot-api.example/api', 'https://bot-api.example/api?secret=private', 'https://bot-api.example/api#private',
+    'https://bot-api.example\\evil/api', 'https://bot-api.example/api\n', 'https://bot-api.example/%ZZ']
+    .map((endpoint, i) => [`invalid API endpoint ${i}`, { ...ENV, TELEGRAM_BOT_ENDPOINT: endpoint }]),
 ]) {
   test(`Telegram config refuses ${name} without disclosing values`, () => {
     assert.throws(() => loadConfig(env), (err) => {
@@ -83,10 +95,11 @@ for (const [name, env] of [
 
 for (const command of ['/start', '/play', '/start optional_parameter', '/start@FixtureBot ignored', '/play@fixturebot']) {
   test(`private command ${command} produces native Persian web_app payload`, () => {
-    const payload = playMessage(update(command), CFG.endpoint, 'FixtureBot');
+    const payload = playMessage(update(command), CFG.miniAppUrl, 'FixtureBot');
     assert.equal(payload.chat_id, 42);
     assert.match(payload.text, /به مزرعه خوش آمدید/);
-    assert.deepEqual(payload.reply_markup.inline_keyboard, [[{ text: '🎮 شروع بازی', web_app: { url: CFG.endpoint } }]]);
+    assert.deepEqual(payload.reply_markup.inline_keyboard, [[{ text: '🎮 شروع بازی', web_app: { url: CFG.miniAppUrl } }]]);
+    assert.ok(!JSON.stringify(payload).includes(CFG.endpoint));
     assert.ok(!JSON.stringify(payload).includes('optional_parameter'));
   });
 }
@@ -96,17 +109,17 @@ test('commands ignore groups, channels, other bots, business/edited updates and 
     update('/start@OtherBot'), update('/starting'), update('hello /start'), update('/help'), {}, null,
     { edited_message: update().message }, { business_message: update().message },
     { message: { ...update().message, from: { is_bot: true } } }]) {
-    assert.equal(playMessage(u, CFG.endpoint, 'FixtureBot'), null);
+    assert.equal(playMessage(u, CFG.miniAppUrl, 'FixtureBot'), null);
   }
-  const payload = playMessage(update('/start https://evil.example/#k=ignored'), CFG.endpoint, 'FixtureBot');
-  assert.equal(payload.reply_markup.inline_keyboard[0][0].web_app.url, CFG.endpoint);
+  const payload = playMessage(update('/start https://evil.example/#k=ignored'), CFG.miniAppUrl, 'FixtureBot');
+  assert.equal(payload.reply_markup.inline_keyboard[0][0].web_app.url, CFG.miniAppUrl);
 });
 
-test('client uses native POST to fixed official API with cancellable timeouts and refuses unknown methods', async () => {
+test('client uses native POST to configured API with cancellable timeouts and refuses unknown methods', async () => {
   let seen;
-  const client = telegramClient(TOKEN, { fetchImpl: async (url, opts) => { seen = { url, opts }; return response(true); } });
+  const client = telegramClient(CFG, { fetchImpl: async (url, opts) => { seen = { url, opts }; return response(true); } });
   assert.equal(await client('sendMessage', { chat_id: 42 }), true);
-  assert.equal(seen.url, `https://api.telegram.org/bot${TOKEN}/sendMessage`);
+  assert.equal(seen.url, `https://bot-api.example/proxy/v1/bot${TOKEN}/sendMessage`);
   assert.equal(seen.opts.redirect, 'error');
   assert.equal(seen.opts.method, 'POST');
   assert.equal(seen.opts.headers['Content-Type'], 'application/json');
@@ -117,11 +130,11 @@ test('client uses native POST to fixed official API with cancellable timeouts an
 test('client redacts HTTP/API errors, malformed JSON, network errors and nested causes', async () => {
   for (const fetchImpl of [
     async () => apiError(429, 90),
-    async () => { throw new Error(`https://api.telegram.org/bot${TOKEN}`, { cause: new Error(TOKEN) }); },
+    async () => { throw new Error(`${CFG.endpoint}/bot${TOKEN}`, { cause: new Error(TOKEN) }); },
     async () => ({ ok: true, json: async () => { throw new Error(TOKEN); } }),
     async () => ({ ok: true, json: async () => null }),
   ]) {
-    await assert.rejects(telegramClient(TOKEN, { fetchImpl })('getMe'), (err) => {
+    await assert.rejects(telegramClient(CFG, { fetchImpl })('getMe'), (err) => {
       assert.ok(err instanceof TelegramError);
       assert.ok(!inspect(err).includes(TOKEN));
       assert.ok(!err.cause);
@@ -129,6 +142,31 @@ test('client redacts HTTP/API errors, malformed JSON, network errors and nested 
       return true;
     });
   }
+});
+
+test('API endpoint trailing slashes normalize without losing a configured base path', () => {
+  for (const [raw, expected] of [
+    ['https://bot-api.example', 'https://bot-api.example'],
+    ['https://bot-api.example///', 'https://bot-api.example'],
+    ['https://bot-api.example:8443/a/b///', 'https://bot-api.example:8443/a/b'],
+    ['https://bot-api.example/prefix%20one/', 'https://bot-api.example/prefix%20one'],
+  ]) {
+    assert.equal(telegramConfig({ ...ENV, TELEGRAM_BOT_ENDPOINT: raw }).endpoint, expected);
+  }
+});
+
+test('redirects are rejected rather than forwarding token or following a fallback', async () => {
+  for (const status of [301, 302, 303, 307, 308]) {
+    let requests = 0;
+    const client = telegramClient(CFG, { fetchImpl: async (_, opts) => {
+      requests++;
+      assert.equal(opts.redirect, 'error');
+      return { status, redirected: false, json: async () => { throw new Error(TOKEN); } };
+    } });
+    await assert.rejects(client('getMe'), (err) => err instanceof TelegramError && !inspect(err).includes(TOKEN));
+    assert.equal(requests, 1);
+  }
+  await assert.rejects(telegramClient(CFG, { fetchImpl: async () => ({ status: 200, redirected: true }) })('getMe'), TelegramError);
 });
 
 test('polling handles offsets, duplicate/invalid/irrelevant updates and only sends private commands', async () => {

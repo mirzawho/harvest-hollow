@@ -1,1 +1,9 @@
-{}
+{
+ "public/js/telegram-web-app.js": [
+  "Continue",
+  "Cancel",
+  "Requested device not found",
+  "Permission denied",
+  "Endpoint "
+ ]
+}

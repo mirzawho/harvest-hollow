@@ -1,4 +1,4 @@
-// Local Chrome emulation + mocked official Telegram SDK, NOT real Telegram/iOS/Android testing.
+// Local Chrome emulation + actual vendored SDK / mocked native host, NOT real Telegram/iOS/Android testing.
 // No bot credentials or Telegram/GitHub network access. Fixture saves and images live outside the source tree.
 // CHROME=<executable> node tools/e2e-telegram.mjs --screens <temporary-output-directory>
 import assert from 'node:assert/strict';
@@ -8,12 +8,13 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { startServer } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
+import { installTelegramBridge } from './telegram-bridge-fixture.mjs';
 
 const screensAt = process.argv.indexOf('--screens');
 const screens = screensAt >= 0 ? path.resolve(process.argv[screensAt + 1]) : fs.mkdtempSync(path.join(os.tmpdir(), 'hh-telegram-shots-'));
 fs.mkdirSync(screens, { recursive: true });
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hh-telegram-browser-'));
-const SDK = 'https://telegram.org/js/telegram-web-app.js';
+const SDK = '/js/telegram-web-app.js';
 const results = [];
 let stage = 'boot';
 let server;
@@ -30,6 +31,7 @@ async function fixturePage(viewport, { telegram = true, sdkUnavailable = false, 
   await page.setViewport(viewport);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   if (language) await page.evaluateOnNewDocument((lang) => localStorage.setItem('hh.lang', lang), language);
+  if (telegram) await page.evaluateOnNewDocument(installTelegramBridge);
   const external = [];
   const errors = [];
   page.on('pageerror', (err) => {
@@ -41,22 +43,9 @@ async function fixturePage(viewport, { telegram = true, sdkUnavailable = false, 
   await page.setRequestInterception(true);
   page.on('request', (request) => {
     const url = request.url();
-    if (url === SDK) {
-      external.push('sdk');
+    if (new URL(url).origin === base && new URL(url).pathname === SDK) {
       if (sdkUnavailable) return request.abort();
-      return request.respond({ contentType: 'text/javascript', body: `
-        const handlers = {};
-        const calls = [];
-        const app = { platform: 'ios', viewportStableHeight: innerHeight,
-          safeAreaInset: { top: 24, bottom: 20, left: 0, right: 0 },
-          contentSafeAreaInset: { top: 40 },
-          ready() { calls.push('ready'); }, expand() { calls.push('expand'); },
-          onEvent(name, fn) { handlers[name] = fn; },
-          get initData() { throw new Error('identity must not be read'); },
-          get initDataUnsafe() { throw new Error('identity must not be read'); } };
-        window.Telegram = { WebApp: app };
-        window.__telegramFixture = { app, calls, emit(name, event) { handlers[name]?.(event); } };
-      ` });
+      return request.continue();
     }
     if (url.startsWith(base + '/') || /^(data|blob):/.test(url)) return request.continue();
     external.push('unexpected');
@@ -183,7 +172,7 @@ try {
   await p.reload({ waitUntil: 'domcontentloaded' });
   await wait(p, () => window.__hh?.pid === 'p1' && window.__hh?.playableAt != null);
   check('reload reuses farmer identity and existing farm', new URL(p.url()).pathname === farmPath);
-  check('no unexpected external requests or page errors in mocked co-op', [...owner.external, ...partner.external].every((s) => s === 'sdk')
+    check('no unexpected external requests or page errors in mocked co-op', [...owner.external, ...partner.external].length === 0
     && owner.errors.length === 0 && partner.errors.length === 0);
   await owner.context.close();
   await partner.context.close();

@@ -9,15 +9,16 @@ export class TelegramError extends Error {
 
 const METHODS = new Set(['getMe', 'getWebhookInfo', 'getUpdates', 'sendMessage']);
 
-export function telegramClient(token, { fetchImpl = globalThis.fetch } = {}) {
+export function telegramClient(config, { fetchImpl = globalThis.fetch } = {}) {
   return async (method, body = {}, signal) => {
     if (!METHODS.has(method)) throw new TelegramError();
     try {
-      const res = await fetchImpl(`https://api.telegram.org/bot${token}/${method}`, {
+      const res = await fetchImpl(`${config.endpoint}/bot${config.token}/${method}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
         redirect: 'error',
         signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(method === 'getUpdates' ? 40_000 : 15_000)]),
       });
+      if (res.redirected || (res.status >= 300 && res.status < 400)) throw new TelegramError(res.status);
       const data = await res.json();
       if (!res.ok || data?.ok !== true) {
         const code = Number.isSafeInteger(data?.error_code) ? data.error_code : res.status;

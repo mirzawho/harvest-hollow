@@ -157,3 +157,30 @@ Feature branch `feat/telegram-mini-app`, based on `4433180`;
 - Ordinary single-mode `npm run shot` (Telegram/helper/telemetry disabled, isolated fixture data): returned success
   with zero reported errors and one reviewed screenshot of the existing boot curtain. It is not evidence of
   completed gameplay or a real Telegram WebView. The localization literal scan and changed-document link checks pass.
+
+### Restricted-network Telegram revision (2026-12-16)
+
+Same draft PR #2, revision based on `eeee0d4`; not integrated. The three-variable custom API / independent
+game URL refactor and self-hosted SDK do not change the existing CAT-012 layout code. That full gameplay
+browser gate was not retried as part of this configuration/SDK task; its assertion remains in place.
+
+- Final focused custom API/config/lifecycle/frontend/local SDK serving + startup/preload/asset-routing,
+  asset-page/localization-scan and isolated renderer checks: **96 passed, 0 failed, 0 skipped**,
+  Node 24.18.0/macOS. Assertions and performance ceilings remain unchanged.
+- `tools/e2e-telegram-sdk.mjs`: **14/14 checks passed**, Chrome 159.0.8154.107, actual unchanged vendored SDK,
+  mocked native host only, external browser requests blocked. Verified ordinary browser/no SDK request,
+  local SDK byte identity/SRI/initialization order on landing/game-gate/privacy, and no external fallback.
+  This is neither physical-device acceptance nor a full gameplay/invitation/reconnect test.
+- **CAT-013 — Vendored SDK redistribution permission unresolved (open, integration/release blocker).**
+  The official HTTPS JavaScript artifact was successfully downloaded and syntax/checksum verified, with all
+  original bytes retained. It has no embedded license/copyright notice; a standalone redistribution grant
+  was not established from reviewed official documentation/Bot Platform terms. Do not relabel it as project MIT.
+  The owner must confirm/obtain applicable permission and required notices before integration/release.
+  [Exact source, checksum, terms review and update procedure](telegram-sdk.md).
+- First refactor full run: **3,122 tests, 3,095 passed, 13 failed, 14 skipped, 0 cancelled**, 204.069 seconds.
+  Besides existing portability/privacy identifiers and the intermittent renderer timing assertion, two new
+  integration failures were found: literal scanning of five unchanged upstream defaults/errors, and the
+  self-served page's broad `integrity`-word guard matching SDK metadata. SDK hash metadata now uses `data-sha256`
+  (the dynamically loaded script still has SRI). The existing exact-string allowlist classifies only those five
+  immutable vendor literals, with a new test restricting that set; no authored UI exception, scanner exclusion,
+  SDK modification or weakened assertion/budget. Those guards pass in the final focused run.
