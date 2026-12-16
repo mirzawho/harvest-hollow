@@ -640,6 +640,12 @@ try { if (parent !== window) parent.postMessage({ hhSri: yes }, location.origin)
     // the asset packs (SV-03): their index rides in the game page; a changed model re-renders it (deps). Another page
     // (the multi-farm landing page) loads no models: no index there (it was 5.7 KB of the front door's 10 KB gzip)
     let meta = `<meta name="hh-build" content="${this.build}">`;
+    // Optional Telegram SDK: same game origin even on an asset-host page, pinned to these vendored bytes.
+    // Metadata alone fetches nothing; the shell loads it only in a detected Mini App session.
+    if (['index.html', 'landing.html', 'privacy.html'].includes(name)) {
+      const sdk = dep(path.join(this.root, 'public/js/telegram-web-app.js'));
+      if (sdk) meta += `\n  <meta name="hh-telegram-sdk" content="/js/telegram-web-app.js?v=${sdk.hash}" data-sha256="${sdk.sri}">`;
+    }
     if (base) {
       const origin = new URL(base).origin;
       meta += `\n  <meta name="hh-assets" content="${base}/public">\n  <meta name="referrer" content="same-origin">`;

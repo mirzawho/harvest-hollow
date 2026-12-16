@@ -124,3 +124,73 @@ The simulated Issue #12 walkthrough and requested failure cases are documented i
 Browser co-op/mobile/Persian screenshots, real-rule pacing and human gameplay tests are **not executed** in this
 infrastructure-only change. No claim is made that historical co-op warnings or platform-specific problems are fixed.
 The minimal CI keeps failures visible; the owner should require its check only after confirming a reliable baseline.
+
+## Telegram feature validation (2026-12-16)
+
+Feature branch `feat/telegram-mini-app`, based on `4433180`;
+[draft PR #2](https://github.com/mirzawho/harvest-hollow/pull/2), pending integration, not a baseline exemption.
+
+- **CAT-012 — Mini App stable-viewport shrink is ineffective (open, delivery blocker).**
+  `tools/e2e-telegram.mjs` in local headless Chrome/mobile emulation with the official SDK request mocked,
+  Node 24.18.0 on macOS: nine checks pass, then
+  `stable Telegram viewport resizes canvas and HUD together` fails. The adapter publishes `430px`, the fixture
+  bridge reports 430, the Telegram class/stylesheet are present and UI scale is 1, but canvas and HUD bounding
+  heights remain 844px. This is a feature validation failure, not a known baseline exception. Three evidence-driven
+  attempts reached the workflow retry limit; further debugging is stopped pending owner direction.
+  Inspect effective canvas/HUD sizing (including existing inline sizing) against `public/css/telegram.css`,
+  then rerun the browser gate before claiming keyboard/viewport acceptance. Unit mocks do not establish layout.
+  Later landscape/invitation/replication/reconnect/device steps were not executed. Real Telegram is untested.
+- Feature-focused API/config/lifecycle/frontend/budget/preload/asset routing plus isolated renderer tests:
+  **64 passed, 0 failed**. The earlier newly introduced preload-order and asset-URL scan failures were corrected,
+  with unchanged assertions/budgets. The isolated `render-world.qa2` timing test passed after failing in the first
+  full run; that observation does not by itself establish the cause of the concurrent full-run failure.
+- First feature full macOS suite: **3,102 tests, 3,075 passed, 13 failed, 14 skipped, 0 cancelled**.
+  Failures included the corrected two integration regressions, the renderer timing assertion above, and existing
+  CAT-001/CAT-003/CAT-004 identifiers (eight PTY-provider tests, the Linux descriptor probe, telemetry path redaction).
+  No unrelated portability/privacy fixes or assertion changes are included.
+- Final feature full macOS rerun, same Node 24.18.0: **3,103 tests, 3,079 passed, 10 failed, 14 skipped,
+  0 cancelled**, 121.188 seconds. Only the existing documented CAT-001/CAT-003/CAT-004 identifiers fail:
+  six `agent.claude.test.js` tests, `agent.e2e.test.js` Claude fake-binary flow, `rel-harvey.firstrun.test.js`
+  H4, `server.qa2.test.js` SV-02 and `telemetry.sender.test.js` privacy payload assertion.
+  Preload, asset routing, renderer timing and all Telegram tests pass in this rerun. This is still a **failed**
+  full suite, not “passed with exceptions”; Linux and physical-device results cannot be inferred from it.
+- Ordinary single-mode `npm run shot` (Telegram/helper/telemetry disabled, isolated fixture data): returned success
+  with zero reported errors and one reviewed screenshot of the existing boot curtain. It is not evidence of
+  completed gameplay or a real Telegram WebView. The localization literal scan and changed-document link checks pass.
+
+### Restricted-network Telegram revision (2026-12-16)
+
+Same draft PR #2, revision based on `eeee0d4`; not integrated. The three-variable custom API / independent
+game URL refactor and self-hosted SDK do not change the existing CAT-012 layout code. That full gameplay
+browser gate was not retried as part of this configuration/SDK task; its assertion remains in place.
+
+- Final focused custom API/config/lifecycle/frontend/local SDK serving + startup/preload/asset-routing,
+  asset-page/localization-scan and isolated renderer checks: **96 passed, 0 failed, 0 skipped**,
+  Node 24.18.0/macOS. Assertions and performance ceilings remain unchanged.
+- `tools/e2e-telegram-sdk.mjs`: **14/14 checks passed**, Chrome 159.0.8154.107, actual unchanged vendored SDK,
+  mocked native host only, external browser requests blocked. Verified ordinary browser/no SDK request,
+  local SDK byte identity/SRI/initialization order on landing/game-gate/privacy, and no external fallback.
+  This is neither physical-device acceptance nor a full gameplay/invitation/reconnect test.
+- **CAT-013 — Vendored SDK redistribution permission unresolved (open, integration/release blocker).**
+  The official HTTPS JavaScript artifact was successfully downloaded and syntax/checksum verified, with all
+  original bytes retained. It has no embedded license/copyright notice; a standalone redistribution grant
+  was not established from reviewed official documentation/Bot Platform terms. Do not relabel it as project MIT.
+  The owner must confirm/obtain applicable permission and required notices before integration/release.
+  [Exact source, checksum, terms review and update procedure](telegram-sdk.md).
+- First refactor full run: **3,122 tests, 3,095 passed, 13 failed, 14 skipped, 0 cancelled**, 204.069 seconds.
+  Besides existing portability/privacy identifiers and the intermittent renderer timing assertion, two new
+  integration failures were found: literal scanning of five unchanged upstream defaults/errors, and the
+  self-served page's broad `integrity`-word guard matching SDK metadata. SDK hash metadata now uses `data-sha256`
+  (the dynamically loaded script still has SRI). The existing exact-string allowlist classifies only those five
+  immutable vendor literals, with a new test restricting that set; no authored UI exception, scanner exclusion,
+  SDK modification or weakened assertion/budget. Those guards pass in the final focused run.
+- Final full macOS run on source revision `2231d0b`: **3,123 tests, 3,099 passed, 10 failed, 14 skipped,
+  0 cancelled**, 288.218 seconds. Failures match CAT-001/CAT-003/CAT-004: six Claude PTY provider cases,
+  the Claude fake-binary E2E, first-run H4, SV-02 Linux descriptor probe and telemetry path-redaction assertion.
+  The newly introduced integration mismatches and renderer timing assertion pass in this final run.
+  It is still a failed macOS run, not a pass with exceptions.
+- [CI run 49839648314](https://github.com/mirzawho/harvest-hollow/actions/runs/49839648314) on `2231d0b`:
+  **success**, Ubuntu 24.04 / Node **24.22.3**. Locked install, generated-content check, economy-model check
+  and full `npm test` passed. Full suite: **3,123 tests, 3,109 passed, 0 failed, 14 skipped, 0 cancelled**,
+  134.121 seconds. This establishes this revision's Linux validation, not native-device acceptance,
+  resolution of macOS failures or clearance of CAT-012/CAT-013.

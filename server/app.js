@@ -26,6 +26,7 @@ import { createFarm, validateState, DEFAULT_TZ } from '../shared/rules/state.js'
 import { spawnAt } from '../shared/rules/grid.js';
 import { CONTENT_HASH } from '../shared/content/index.js';
 import { LIMITS, CLOSE, parseClientMessage } from '../shared/net/protocol.js';
+import { startTelegram } from './telegram/index.js';
 
 /** Exit status for "the data needs a human" (sysexits EX_CONFIG): the systemd unit does not restart on it. */
 export const EXIT_REFUSED = 78;
@@ -324,15 +325,18 @@ export async function main() {
   process.on('uncaughtException', (err) => { s.hh.log.error('uncaught exception; exiting for a clean restart', err); process.exit(1); });
   process.on('unhandledRejection', (err) => { s.hh.log.error('unhandled rejection; exiting for a clean restart', err); process.exit(1); });
   let stopping = false;
+  let telegram = null;
   const stop = async (sig) => {
     if (stopping) { console.error('forced exit'); process.exit(1); }
     stopping = true;
     s.hh.log.info(`${sig}: saving and shutting down`);
-    try { await s.close(); } catch (err) { s.hh.log.error('shutdown save failed', err); process.exit(1); }
+    const botStopped = telegram?.stop(); // abort outbound polling immediately, while farms save
+    try { await s.close(); await botStopped; } catch (err) { s.hh.log.error('shutdown save failed', err); process.exit(1); }
     process.exit(0);
   };
   process.on('SIGINT', () => stop('SIGINT'));
   process.on('SIGTERM', () => stop('SIGTERM'));
+  telegram = startTelegram(cfg.telegram, { log: s.hh.log });
   // the banner last: a stop right after it (a test waits for it) always finds the shutdown save installed (PT-06)
   console.log(`\n${s.banner}\n`);
 }

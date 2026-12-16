@@ -5,6 +5,35 @@ Branch work stays under **Unreleased / pending integration** until an authorized
 
 ## Unreleased / pending integration
 
+### 2026-12-16 — Restricted-network Telegram configuration and local SDK
+
+- **Category:** Hosting / Telegram integration revision.
+- **Change:** Independent `TELEGRAM_BOT_ENDPOINT`, server-only `TELEGRAM_BOT_TOKEN` and
+  `TELEGRAM_BOT_MINI_APP_URL`; trusted custom API base-path support with trailing-slash normalization,
+  HTTPS/credential validation, redirect rejection and no official-API fallback.
+  The old launch-URL setting is retired; see [migration](telegram.md#configuration-migration).
+- **Frontend:** Official SDK downloaded unchanged into `public/js/telegram-web-app.js`, loaded conditionally
+  from the game origin with existing content versioning and SRI. No startup/build download or CDN fallback.
+- **Review status:** Same [draft PR #2](https://github.com/mirzawho/harvest-hollow/pull/2), not integrated.
+  Existing CAT-012 viewport blocker remains; SDK redistribution clearance is also pending.
+  [Provenance, checksum, terms review, runtime network audit and update procedure](telegram-sdk.md).
+
+### 2026-12-16 — Optional Telegram bot and Mini App launch
+
+- **Category:** Hosting / mobile integration.
+- **Change:** Server-only native-fetch bot with private `/start` and `/play`, Persian welcome and configured
+  HTTPS inline `web_app` launch button. One entry-lifecycle long-polling loop; abortable retries/rate limits,
+  webhook/conflict detection and sanitized diagnostics. Requires multi-farm mode; absent config disables it.
+- **Impact:** Existing landing/onboarding, invitations, farmer identity, co-op, en/bg/fa/RTL, game rules and saves
+  are reused. Conditional official SDK integration adapts viewport/safe areas without a duplicate frontend,
+  Telegram authentication, new dependencies or automatic deployment.
+- **Reference:** Explicit owner feature assignment (2026-12-16), `feat/telegram-mini-app`,
+  [draft PR #2](https://github.com/mirzawho/harvest-hollow/pull/2);
+  [setup, security, deployment and manual acceptance](telegram.md). No Issue: repository Issues are disabled.
+- **Coverage:** Mocked API/lifecycle/frontend tests and Chrome bridge emulation are distinct from real Telegram
+  devices. Real-bot/deployed-HTTPS iOS, Android and Desktop acceptance remains pending; actual test evidence
+  and unresolved baseline failures belong in the feature PR.
+
 ### 2026-12-16 — Repository-based agentic development
 
 - **Category:** Infrastructure / documentation.
