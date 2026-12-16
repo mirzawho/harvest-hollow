@@ -3,7 +3,7 @@
 #   docker run -p 3000:3000 -v hh-data:/data harvest-hollow
 # One persistent volume at /data holds every farm (farms/<id>/). The game itself runs as the unprivileged `node`
 # user; the entrypoint starts as root only to hand a fresh (root-owned) cloud volume to that user, then drops to it.
-FROM node:24-slim
+FROM public.ecr.aws/docker/library/node:24-slim
 
 ENV NODE_ENV=production \
     HH_MODE=multi \
