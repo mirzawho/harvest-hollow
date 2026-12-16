@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
+import path from 'node:path';
 import { StaticFiles } from '../server/static.js';
 import { startServer } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
@@ -20,6 +21,41 @@ test('vendored official SDK retains the pinned download bytes and parses as Java
   assert.doesNotThrow(() => new vm.Script(bytes.toString()));
   assert.match(bytes.toString(), /window\.Telegram\.WebApp = WebApp/);
   assert.ok(fs.readFileSync('docs/cat/telegram-sdk.md', 'utf8').includes(CHECKSUM));
+});
+
+test('Docker context excludes SDK bytes after allowing public assets', () => {
+  const patterns = fs.readFileSync('.dockerignore', 'utf8').split('\n')
+    .map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  assert.ok(patterns.indexOf('!public/') >= 0);
+  assert.equal(patterns.at(-1), 'public/js/telegram-web-app.js');
+});
+
+test('SDK-free image pages work, and a locally supplied SDK retains same-origin versioning and SRI', (t) => {
+  const root = tmpDataDir('telegram-sdk-mount');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'public/js'), { recursive: true });
+  const pages = ['landing.html', 'index.html', 'privacy.html'];
+  for (const name of pages) {
+    fs.writeFileSync(path.join(root, 'public', name), '<!doctype html><html><head></head><body>Fixture</body></html>');
+  }
+  const absent = new StaticFiles({ root });
+  for (const name of pages) {
+    const html = String(absent.indexHtml(name).body);
+    assert.match(html, /Fixture/);
+    assert.doesNotMatch(html, /hh-telegram-sdk|telegram\.org/);
+  }
+  // Deployment supplies a read-only file at the normal path before server startup.
+  fs.writeFileSync(path.join(root, 'public/js/telegram-web-app.js'), bytes);
+  const mounted = new StaticFiles({ root });
+  const integrity = `sha256-${crypto.createHash('sha256').update(bytes).digest('base64')}`;
+  for (const name of pages) {
+    for (const base of [null, 'https://assets.example/b/fixture']) {
+      const html = String(mounted.indexHtml(name, base).body);
+      assert.match(html, /<meta name="hh-telegram-sdk" content="\/js\/telegram-web-app\.js\?v=[a-f0-9]+"/);
+      assert.ok(html.includes(`data-sha256="${integrity}"`));
+      assert.doesNotMatch(html, /telegram\.org/);
+    }
+  }
 });
 
 test('landing/game/privacy publish versioned same-game-origin SDK metadata, even with an asset host', () => {

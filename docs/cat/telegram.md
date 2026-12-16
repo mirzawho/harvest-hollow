@@ -113,23 +113,26 @@ Use non-overlapping/recreate rollouts; a rolling update with old/new pods both p
 
 ## Deployment examples (documentation only)
 
-The existing Dockerfile copies `server/` and `public/` and needs no changes. Provide the token from an already
-populated host environment/secret mechanism, not a command literal:
+The existing Dockerfile is unchanged. `.dockerignore` excludes the SDK artifact: supply your appropriately
+authorized local SDK read-only at `/app/public/js/telegram-web-app.js` before startup for Mini App enhancements.
+See [local SDK mounts and private registry credentials](../../deploy/cloud.md#optional-locally-supplied-telegram-sdk).
+Provide the token from an already populated host environment/secret mechanism, not a command literal:
 
 ```sh
-docker build -t harvest-hollow .
+docker build -t ghcr.io/mirzawho/harvest-hollow:latest .
 docker run --name harvest-hollow \
   -p 3000:3000 -v hh-data:/data \
+  --mount "type=bind,source=<absolute-approved-sdk-file>,target=/app/public/js/telegram-web-app.js,readonly" \
   --env HH_MODE=multi \
   --env TELEGRAM_BOT_ENDPOINT=https://bot-api.example.com/proxy \
   --env TELEGRAM_BOT_MINI_APP_URL=https://game.example.com \
   --env TELEGRAM_BOT_TOKEN \
-  harvest-hollow
+  ghcr.io/mirzawho/harvest-hollow:latest
 ```
 
 Terminate TLS at your existing reverse proxy and forward HTTP plus `/ws` upgrades to the same container.
 No Telegram ingress/webhook route is needed: polling uses outbound HTTPS **only to the configured custom Bot API
-server**. Direct `api.telegram.org` egress is not needed. The SDK is vendored and served from the **game origin**;
+server**. Direct `api.telegram.org` egress is not needed. The locally supplied SDK is served from the **game origin**;
 no `telegram.org` download/CDN access or CSP allowance is needed. Keep current health checks, persistence,
 proxy Origin/CORS checks and integrity protections. The custom API service/Telegram client may need its own
 network access; this does not make Telegram itself offline.

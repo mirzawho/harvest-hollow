@@ -13,7 +13,24 @@
   copyright header, patched network behavior or unofficial SDK substitution is performed.
 
 `test/telegram.sdk.test.js` pins the checksum, validates syntax, and verifies local serving and versioning.
-The existing Dockerfile's `COPY public ./public` includes this file; startup/build/container scripts never download it.
+The Dockerfile remains unchanged, but `.dockerignore` excludes this file from its build context before
+`COPY public ./public`: **the distributed image does not contain these SDK bytes in any layer**.
+Startup/build/container scripts never download it.
+
+## Current container handling: SDK-free private image
+
+The owner's publication fix supersedes the earlier evidence-only gate decision below. Docker publication is
+not conditional on this document or a clearance environment flag. The package is intended to remain **Private**;
+private access is not treated as a licensing exemption. Instead, the SDK artifact is excluded from the image.
+The repository copy/checksum remain unchanged for provenance and local tests; CAT-013 for redistribution of
+that artifact remains unresolved. Removing the workflow gate is **not** a legal clearance finding.
+
+An operator may supply an appropriately authorized local file, read-only, at
+`/app/public/js/telegram-web-app.js` **before the server starts**. Existing metadata/static serving supplies
+same-origin content versioning and SRI without code changes or runtime Telegram downloads. Without a local SDK,
+normal browser gameplay starts and the existing Telegram loader has no SDK metadata to load.
+See [local file/ConfigMap mounts and private pulls](../../deploy/cloud.md#optional-locally-supplied-telegram-sdk).
+The adjacent provenance notice remains in the image; it does not contain the SDK implementation or grant rights.
 
 ## Rights and notices — review required before integration
 
@@ -36,8 +53,8 @@ The vendored copy is included in this explicitly owner-requested **draft** for r
 completed legal clearance. Before public release/integration, the owner must obtain/confirm applicable
 redistribution permission (e.g. from Telegram) and retain any required notice/license beside this artifact.
 No permission is inferred from third-party npm wrappers, mirrors or the licenses of unrelated Telegram repos.
-This remains a delivery blocker, distinct from technical SDK availability. Do not substitute an unofficial
-implementation or change the artifact to disguise provenance.
+This remains a blocker for redistributing the SDK itself, **not for publishing the SDK-free image**.
+Do not substitute an unofficial implementation or change the artifact to disguise provenance.
 
 ### CAT-013 follow-up: official MIT source found, current artifact not cleared
 
@@ -72,28 +89,30 @@ This project therefore does not assert clearance for those newer bytes or mark C
 New requests to the Telegram Mini App documentation and Bot Developer Terms timed out during this follow-up;
 the earlier terms review above remains historical evidence, not a successfully refreshed review.
 
-The owner explicitly selected **document the evidence and deliver a blocked PR**, keeping the current SDK
-and publication gate unchanged, rather than an unapproved SDK downgrade or inferred legal clearance.
+At the prior follow-up, the owner explicitly selected **document the evidence and deliver a blocked PR**,
+keeping the current SDK and publication gate unchanged, rather than an unapproved SDK downgrade or inferred clearance.
 Next action: obtain an attributable Telegram permission/license statement covering the exact current download
 (identify the canonical URL, download date and SHA-256 above), including self-hosting and distribution in a
 public Docker image, and retain every required notice. Alternatively, using an exactly licensed SDK revision
 requires separately approved compatibility work; it is not a silent replacement in this investigation.
 
-### Publication status and later verification
+### Historical gated publication and current verification
 
 [Run 49878517361](https://github.com/mirzawho/harvest-hollow/actions/runs/49878517361/job/153707514348)
 on `cat` revision `7f80410174b1e60dc2a48a3ed0fb1a71f2f3492e` was inspected through the Actions API:
 build, HTTP/SIGTERM smoke test and freshness check **succeeded**; GHCR login and publication were **skipped**.
 The workflow's overall success is not a registry publication result or an authentication failure.
-`PUBLICATION_CLEARED: "false"` remains intentional while exact-artifact clearance is unresolved.
+At that revision `PUBLICATION_CLEARED: "false"` intentionally skipped publication; the current workflow removes it
+and excludes the SDK from the image instead.
 The follow-up authenticated package metadata request returned HTTP **404**; that alone does not distinguish
 absence from inaccessible package metadata and is not evidence of a published or publicly pullable image.
 
-After permission/notices are documented, a reviewed PR may enable the existing gate without changing the
-build/smoke/concurrency/freshness guards or built-in `GITHUB_TOKEN` authentication. Only a human integrates it
-into `cat`; then verify the resulting cat push run's login **and push steps**, the registry's `latest` digest and
-OCI revision against that run's commit, and an anonymous pull if public access is intended. Record the run URL,
-commit and digest as evidence; do not report success based solely on a green workflow or PR merge.
+The current SDK-free publication fix uses the owner's supplied standard Buildx/login/build-and-push workflow
+with built-in `GITHUB_TOKEN` authentication and serialized concurrency, without custom operational gates.
+Only a human integrates it into `cat`; then verify the resulting cat run's login **and Build and Push steps**,
+its registry `latest` digest, and an authenticated pull by an authorized user. The package is intended to remain
+private, not anonymously pullable. Record the run URL, source commit and registry digest; do not report success
+based solely on a green workflow or merge.
 The only publication reference remains `ghcr.io/mirzawho/harvest-hollow:latest`; no extra tags or manual bypass.
 
 ## Loading and security

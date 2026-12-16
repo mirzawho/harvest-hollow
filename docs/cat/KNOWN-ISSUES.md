@@ -1,5 +1,12 @@
 # Known issues and validation baseline
 
+**Current publication approach (pending integration):** the owner-requested `fix/ghcr-publication` removes the
+clearance workflow gate and excludes the SDK artifact from Docker's build context instead. CAT-013 remains an
+SDK redistribution limitation, not a blocker for the SDK-free image. Earlier gated-run entries below are
+historical. The workflow now matches the owner's minimal standard template. The GHCR package is intended to
+remain **Private**; confirm the actual registry digest with an authorized pull after human integration.
+See [current operation](../../deploy/cloud.md#github-actions-publication).
+
 Source baseline: `f624887440d46c65ba8c3493c0121bbc06759d69`, inspected 2026-12-16.
 Do not silently fix unrelated defects here or treat a documented failure as passed.
 No linked GitHub Issues were available at inspection: the repository's Issues feature was disabled.
@@ -204,7 +211,7 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
 - The new Docker workflow builds/tests but **does not log in or push** while committed
   `PUBLICATION_CLEARED` is `"false"`. CAT-013 applies even when Telegram is disabled because `COPY public`
   includes the SDK. Required owner permission/evidence/notices and reviewed gate change:
-  [publication gate](../../deploy/cloud.md#github-actions-publication-and-release-gate).
+  [current publication handling](../../deploy/cloud.md#github-actions-publication).
 - GHCR inspection: authenticated package metadata returned HTTP 404; anonymous pull-token request returned
   HTTP 403. Package existence/repository linkage/public access are not established. No image publication,
   successful anonymous pull or real-cluster deployment is claimed. Visibility/access changes require owner
@@ -253,3 +260,30 @@ browser gate was not retried as part of this configuration/SDK task; its asserti
   Focused `test/telegram.sdk.test.js`: **4 passed**, no failures/skips/cancellations. Actionlint and unchanged
   gate/cat-only/single-tag/concurrency/stale/token/SDK-byte invariants passed, as did diff/privacy/local-link checks.
   Workflow, Kubernetes, Dockerfile, SDK JavaScript, other application source, dependencies and main are unchanged.
+
+## SDK-free publication fix validation (2026-12-16, pending integration)
+
+- Based on `cat` `8e0e14b`; supplied run [49887995630](https://github.com/mirzawho/harvest-hollow/actions/runs/49887995630)
+  built/smoke-tested successfully but skipped login/push. The new implementation uses the owner's subsequently
+  supplied minimal checkout/Buildx/login/build-and-push workflow, replacing the former clearance/custom smoke/
+  stale-tip/post-push logic. Serialized concurrency and cat-only publishing remain; only latest is configured.
+- **Local build/runtime passed:** unchanged root Dockerfile built as `linux/amd64` (local Buildx unavailable,
+  `DOCKER_BUILDKIT=0` used). All **12 exported image layers** were scanned: no SDK path or exact SDK file bytes.
+  Final filesystem also excludes SDK/Git/local env/saves/tests and retains the provenance notice.
+- Both fresh temporary SDK-free and read-only local-SDK-mounted containers answered healthy multi-mode HTTP,
+  with dev disabled. Landing/privacy pages work without SDK metadata/file; with the mount, actual served bytes,
+  content versioning and SHA-256 SRI match. PID 1 and `/data` use uid 1000; no Telegram credentials; both stopped
+  on SIGTERM within 30 seconds with exit **0**, no OOM. Fixture containers/volume removed; nothing deployed.
+- macOS / Node **24.24.0** full `npm test`: **failed**, **3,125 tests, 3,101 passed, 10 failed, 14 skipped,
+  0 cancelled**, 119.702 seconds. Failure identifiers match the recorded CAT-001/CAT-003/CAT-004 cases above.
+  New regression cases cover SDK exclusion and optional file serving; no assertion/skip/budget was weakened.
+  Focused SDK/frontend/asset-page/eager-graph tests: **24 passed**, no failures/skips/cancellations.
+- Actionlint 1.7.11 (`-shellcheck=`, ShellCheck unavailable) and YAML/invariant checks passed:
+  owner's exact standard sequence, no clearance flag/custom gates, cat-only/single tag, serialized concurrency,
+  GITHUB_TOKEN permissions, `push: true` and layer caching. Operator patch JSON is valid.
+  Dockerfile, `k8s.yaml`, existing CI, application/SDK code,
+  dependencies and main are unchanged.
+- **Registry publication remains pending human integration into cat.** Package metadata still returned 404;
+  no registry digest, actual registry push/pull, or confirmed private package is claimed for this branch.
+  After integration verify the actual Build and Push step, registry digest/run URL, Private visibility and
+  authenticated operator pull. If login/build/push fails, the official action fails the workflow, not success.

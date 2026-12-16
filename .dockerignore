@@ -6,3 +6,5 @@
 !server/
 !shared/
 !public/
+# Supply the Telegram SDK locally at deployment time; never distribute its bytes in image layers.
+public/js/telegram-web-app.js

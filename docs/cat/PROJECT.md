@@ -37,7 +37,7 @@ content-versioned static assets.
 | `shared/net/` | Message schemas, IDs, clock estimation, interpolation and network constants |
 | `server/index.js`, `app.js` | Startup, farm loading, lifecycle and HTTP/WebSocket wiring |
 | `server/telegram/`, `public/js/telegram.js`, `public/css/telegram.css` | Optional entry-only bot polling through a configured trusted HTTPS Bot API and independent Mini App launch URL; feature branch pending integration, see [Telegram](telegram.md) |
-| `public/js/telegram-web-app.js` | Unmodified official SDK, self-hosted with content versioning/SRI; no runtime Telegram/CDN download; [provenance and unresolved redistribution clearance](telegram-sdk.md) |
+| `public/js/telegram-web-app.js` | Source checkout SDK, excluded from Docker images; optional local deployment mount retains same-origin versioning/SRI without runtime downloads; [provenance/rights](telegram-sdk.md) |
 | `server/engine.js` | Ordered authoritative actions, journaling, versioned deltas, deduplication and replay |
 | `server/sessions.js`, `router.js`, `presence.js`, `together.js`, `outbox.js` | Authentication/session dispatch, cosmetic presence and co-op observations, transport batching |
 | `server/persist.js`, `migrations.js`, `scheduler.js` | Save durability/recovery, schema/backfill and due system actions/snapshots |
@@ -147,9 +147,11 @@ npm run shot
 Browser tools require separately installed Chrome and often `CHROME`; they create their own fixture server.
 See [game-testing](../../.agents/skills/game-testing/SKILL.md) for port/output/isolation prerequisites and test selection.
 CI uses Linux Node 24, locked dependencies, economy checks and the full Node suite, with no deployment/secrets.
-The separate cat-only Docker workflow builds/smoke-tests `linux/amd64` and is configured to publish only
-`ghcr.io/mirzawho/harvest-hollow:latest` after owner-reviewed SDK redistribution clearance (CAT-013).
-Publication is currently gated off, not evidence of an available public package. GHCR visibility/access,
+The separate cat-only Docker workflow uses the owner's standard checkout/Buildx/GITHUB_TOKEN login/build-push
+sequence for `linux/amd64`, publishing only `ghcr.io/mirzawho/harvest-hollow:latest`. `.dockerignore` excludes the
+Telegram SDK; its redistribution clearance (CAT-013) remains separate, not a workflow gate.
+The package is intended to remain private. Availability requires actual cat push/digest and authorized pull evidence.
+GHCR access,
 manual rollout/restart, PVC/backup and Telegram Secret prerequisites are in [cloud hosting](../../deploy/cloud.md).
 
 ## Security-sensitive surfaces

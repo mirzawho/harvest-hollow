@@ -1,5 +1,9 @@
 # Telegram Mini App SDK — third-party artifact
 
+Container distribution excludes `telegram-web-app.js` via `.dockerignore`; this notice alone is included.
+An operator-supplied local SDK may be mounted read-only before startup, subject to its applicable rights.
+Private GHCR hosting and removing a workflow gate do not establish redistribution permission.
+
 `telegram-web-app.js` is an unmodified official download from:
 https://telegram.org/js/telegram-web-app.js
 
